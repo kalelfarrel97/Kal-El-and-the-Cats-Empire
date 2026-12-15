@@ -1,2 +1,32 @@
-# Kal-El and the Cats Empire
-🐱 Story Kal-El and the Cats Empire is a text-based cat colony management game inspired by the "Life After K-Pop: Sydney" universe.  You play as Kal-El — husband of Liz, father of Elijano and Elizabeth — who has built a cat empire in his Sydney backyard. Starting with just two stray cats (Orange and Black), you must grow your colony, manage resources, breed cats with realistic genetics, and ensure every cat thrives.  The Journey It began when Elijano (8 years old) found two stray cats fighting in an abandoned lot. Kal-El taught him the scent swap method — and the cats stopped fighting. Then Elijano wanted more. And more. And more.  Now the Lee family has Village 1 and Village 2 — a full cat empire with dozens of cats in every color: white, black, orange, grey, brown, calico, cream, silver, chocolate, lavender, tuxedo, tabby, and ginger.  The Game You'll manage:  Feeding & Water — Keep hunger and thirst above 95%  Health & Hygiene — Bathe, groom, and vet checkups  Litter Boxes — Clean sand, train kittens  Breeding — Realistic cat coat genetics (orange/black/calico inheritance)  Kitten Care — Neonatal kittens need nursing mothers or Kitten Formula  Time — Advance weeks, months, or years  Rescue — Find and adopt stray and feral cats  Duel Arena — Watch cats fight (or don't — it's animal abuse!)  The Lesson The game teaches what Elijano learned the hard way:  Cats are not toys  Cats are not action figures  Cats are family  Liz: "My son... the cat empire builder. I'm so proud."  Kal-El: "Elijano... crazy kid. But he learned. Respect animals."  Elizabeth: (meowing) "Meow! Cats!"
+# 🐱 Kal-El and the Cats Empire
+
+A text-based cat colony management game set in the "Life After K-Pop: Sydney" universe.
+
+## 🎮 About
+
+You are **Kal-El** — husband of Liz, father of Elijano and Elizabeth. You've built a cat empire in your Sydney backyard. Manage your colony, breed cats with realistic genetics, rescue strays, and ensure every cat thrives.
+
+## 🐾 Features
+
+- **Realistic Cat Genetics** — Orange/black/calico inheritance, dilution, white spotting, smoke
+- **16 Coat Colors** — Orange, Calico, Black, White, Tortoiseshell, Tabby, Gray, Bicolor, Cream, Smoke, Tuxedo, Lilac, Cinnamon, Russet, Silver Tabby, Amber
+- **4 Temperaments** — Shy, Active, Affectionate, Hunter
+- **Full Cat Care** — Feeding, watering, bathing, grooming, litter boxes, vet checkups
+- **Breeding System** — Interactive roleplay, heat cycles, pregnancy, birth
+- **Kitten Care** — Neonatal kittens need nursing or Kitten Formula
+- **Time System** — Advance +1 week, +1 month, or +1 year
+- **Rescue & Adoption** — Find stray and feral cats, adopt them
+- **Duel Arena** — Watch cats fight (or don't — it's animal abuse!)
+- **Hall of Fame** — Fallen cats are remembered
+- **Eternal Cat Cheat** — Make cats immortal
+- **Save/Load System** — Persistent cat empire
+
+## 🚀 Getting Started
+
+### Prerequisites
+- C++17 compiler (g++, clang++, MSVC)
+- Windows, Linux, or macOS
+
+### Compile
+```bash
+g++ -std=c++17 -O2 -o catempire catempire.cpp
