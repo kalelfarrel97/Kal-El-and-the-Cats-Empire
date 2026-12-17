@@ -341,6 +341,54 @@ bool readLengthPrefixedString(std::istream &in, std::string &outStr)
     return true;
 }
 
+// ================== BASE64 (v3.3: untuk export/import) ==================
+
+const std::string BASE64_CHARS =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+std::string base64Encode(const std::string &input)
+{
+    std::string out;
+    int val = 0, valb = -6;
+    for (unsigned char c : input)
+    {
+        val = (val << 8) + c;
+        valb += 8;
+        while (valb >= 0)
+        {
+            out.push_back(BASE64_CHARS[(val >> valb) & 0x3F]);
+            valb -= 6;
+        }
+    }
+    if (valb > -6)
+        out.push_back(BASE64_CHARS[((val << 8) >> (valb + 8)) & 0x3F]);
+    while (out.size() % 4)
+        out.push_back('=');
+    return out;
+}
+
+std::string base64Decode(const std::string &input)
+{
+    std::vector<int> T(256, -1);
+    for (int i = 0; i < 64; i++)
+        T[BASE64_CHARS[i]] = i;
+    std::string out;
+    int val = 0, valb = -8;
+    for (unsigned char c : input)
+    {
+        if (T[c] == -1)
+            break;
+        val = (val << 6) + T[c];
+        valb += 6;
+        if (valb >= 0)
+        {
+            out.push_back(static_cast<char>((val >> valb) & 0xFF));
+            valb -= 8;
+        }
+    }
+    return out;
+}
+
 // ================== GENETIKA ==================
 
 CoatColor phenotypeFromGenotype(Sex sex, const CoatGenotype &g)
@@ -585,7 +633,7 @@ public:
     TemperamentProfile temperament;
     int ageWeeks;
     bool neutered = false;
-    bool eternal = false; // v2.9: cheat anti-mati
+    bool eternal = false;
 
     std::string motherName = "Unknown";
     std::string fatherName = "Unknown";
@@ -689,6 +737,28 @@ public:
     }
 
     void rename(const std::string &newName) { name = newName; }
+
+    int adoptionValue() const
+    {
+        if (health < 45)
+            return 0;
+        int val = isKitten() ? 130 : 95;
+        val += trust * 2;
+        val += litterSkill;
+        if (color == CoatColor::Calico || color == CoatColor::Tortoiseshell ||
+            color == CoatColor::White || color == CoatColor::Orange || color == CoatColor::Smoke)
+            val += 25;
+        if (temperament.primary == Temperament::Affectionate)
+            val += 25;
+        if (vaccinated)
+            val += 45;
+        if (neutered)
+            val += 40;
+        if (cleanliness >= 70)
+            val += 15;
+        val -= stress / 2;
+        return std::max(20, val);
+    }
 
     bool feedAndDrink(int &foodStock, int &waterStock, bool hasKittenFormula, bool quiet = false)
     {
@@ -1065,7 +1135,7 @@ public:
         }
         int injury = (origin == Origin::Feral) ? 8 : 14;
         if (eternal)
-            injury = 0; // eternal: tidak bisa cedera
+            injury = 0;
         health = std::max(5, health - injury);
         stress = std::min(100, stress + 12);
         currentBehavior = Behavior::PurringDistress;
@@ -1142,28 +1212,6 @@ public:
                 std::cout << "  [ETERNAL] " << opponent.name << " kebal cedera.\n";
         }
         return iWin ? 1 : -1;
-    }
-
-    int adoptionValue() const
-    {
-        if (health < 45)
-            return 0;
-        int val = isKitten() ? 130 : 95;
-        val += trust * 2;
-        val += litterSkill;
-        if (color == CoatColor::Calico || color == CoatColor::Tortoiseshell ||
-            color == CoatColor::White || color == CoatColor::Orange || color == CoatColor::Smoke)
-            val += 25;
-        if (temperament.primary == Temperament::Affectionate)
-            val += 25;
-        if (vaccinated)
-            val += 45;
-        if (neutered)
-            val += 40;
-        if (cleanliness >= 70)
-            val += 15;
-        val -= stress / 2;
-        return std::max(20, val);
     }
 
     bool advanceWeek(std::mt19937 &rng, Equipment &eq, bool hasAdultMentor,
@@ -1298,7 +1346,6 @@ public:
         if (isSenior())
             healthDelta -= 3;
 
-        // v2.9: eternal floor
         if (eternal)
         {
             if (healthDelta < 0)
@@ -1401,7 +1448,6 @@ public:
         outCat.origin = static_cast<Origin>(orig);
         outCat.color = static_cast<CoatColor>(col);
         outCat.neutered = (neut != 0);
-        // v2.9: baca flag eternal (opsional untuk save lama)
         if (!(in >> eter))
         {
             in.clear();
@@ -1502,6 +1548,7 @@ class CatEmpireGame
 {
 private:
     const std::string defaultSaveFile = "catempire_save.txt";
+    const std::string defaultExportFile = "catempire_export.txt";
     int totalWeeksElapsed = 0;
     int money = 1500;
     int foodStock = 40;
@@ -2578,7 +2625,6 @@ private:
         std::cout << "  [i] " << target->name << " sekarang [Birahi]. Bisa langsung dikawinkan lewat Menu 6 (jika syarat terpenuhi).\n";
     }
 
-    // v2.9: Eternal Cat Menu
     void eternalCatMenu()
     {
         std::cout << "\n--- CHEAT: ETERNAL CAT (Anti-Mati) ---\n"
@@ -2603,16 +2649,6 @@ private:
             }
             c->eternal = !c->eternal;
             std::cout << "  -> " << c->name << " sekarang " << (c->eternal ? "ETERNAL (tidak bisa mati)" : "NORMAL (bisa mati)") << ".\n";
-            if (c->eternal)
-            {
-                printDialogue("Kamu", c->name + ", kamu akan hidup selamanya bersamaku.");
-                printDialogue(c->name, "Mrr-purrrrr~ aku merasa ada kekuatan aneh mengalir dalam diriku!");
-            }
-            else
-            {
-                printDialogue("Kamu", "Kamu kembali normal, " + c->name + ". Hati-hati ya.");
-                printDialogue(c->name, "Mew... aku merasa kembali rapuh.");
-            }
         }
         else if (opt == 2)
         {
@@ -2624,7 +2660,6 @@ private:
                     count++;
                 }
             std::cout << "  -> " << count << " kucing Milikmu di-set ETERNAL.\n";
-            printDialogue("Kamu", "Semua kucing milikku, kalian aman selamanya!");
         }
         else if (opt == 3)
         {
@@ -2635,7 +2670,6 @@ private:
                 count++;
             }
             std::cout << "  -> " << count << " kucing (semua) di-set ETERNAL.\n";
-            printDialogue("Kamu", "Semua kucing di koloni ini, kalian hidup selamanya!");
         }
         else if (opt == 4)
         {
@@ -2647,7 +2681,6 @@ private:
                     count++;
                 }
             std::cout << "  -> " << count << " kucing dinonaktifkan status Eternal.\n";
-            printDialogue("Kamu", "Semua kembali ke siklus kehidupan normal.");
         }
         else if (opt == 5)
         {
@@ -2686,14 +2719,6 @@ private:
         case 1:
             cheatUnlimitedCoins = !cheatUnlimitedCoins;
             std::cout << "  -> Unlimited Coins sekarang: " << (cheatUnlimitedCoins ? "AKTIF" : "NONAKTIF") << "\n";
-            if (cheatUnlimitedCoins)
-            {
-                printDialogue("Kamu", "Mode cheat aktif! Semua transaksi jadi gratis.");
-            }
-            else
-            {
-                printDialogue("Kamu", "Mode cheat dimatikan. Kembali ke ekonomi normal.");
-            }
             break;
         case 2:
             money += 1000;
@@ -2715,6 +2740,263 @@ private:
         }
     }
 
+    // ==================== v3.3: EXPORT / IMPORT SAVE ====================
+    void exportSaveToBase64()
+    {
+        std::ostringstream buffer;
+        buffer << "CATEMPIRE_SAVE_V4\n";
+        {
+            std::ostringstream rngStr;
+            rngStr << rng;
+            writeLengthPrefixedString(buffer, rngStr.str());
+        }
+        buffer << totalWeeksElapsed << ' ' << money << ' ' << foodStock << ' ' << waterStock << ' '
+               << preyPool << ' ' << nextCatId << ' ' << autoNameCounter << ' ' << (showAllCats ? 1 : 0)
+               << ' ' << (cheatUnlimitedCoins ? 1 : 0) << '\n';
+        buffer << eq.litterBoxes << ' ' << eq.litterCleanliness << ' ' << eq.scratchingPosts << ' '
+               << eq.nestingBoxes << ' ' << eq.toys << ' ' << eq.groomingKits << ' '
+               << (eq.hasKittenFormula ? 1 : 0) << ' ' << eq.medicineStock << '\n';
+        buffer << cats.size() << '\n';
+        for (const auto &c : cats)
+            c.saveToStream(buffer);
+        buffer << fallenCats.size() << '\n';
+        for (const auto &f : fallenCats)
+        {
+            buffer << "FALLEN_BEGIN\n";
+            buffer << f.originalId << ' ' << static_cast<int>(f.sex) << ' ' << static_cast<int>(f.origin)
+                   << ' ' << static_cast<int>(f.color) << ' ' << f.ageWeeks << ' '
+                   << (f.neutered ? 1 : 0) << ' ' << (f.vaccinated ? 1 : 0) << '\n';
+            writeLengthPrefixedString(buffer, f.name);
+            writeLengthPrefixedString(buffer, f.motherName);
+            writeLengthPrefixedString(buffer, f.fatherName);
+            writeLengthPrefixedString(buffer, f.causeOfDeath);
+            writeLengthPrefixedString(buffer, f.diedOnDate);
+            buffer << static_cast<int>(f.genotype.x1) << ' ' << static_cast<int>(f.genotype.x2) << ' '
+                   << (f.genotype.hasXXY ? 1 : 0) << ' ' << (f.genotype.agouti ? 1 : 0) << ' '
+                   << (f.genotype.diluted ? 1 : 0) << ' ' << (f.genotype.whiteSpotting ? 1 : 0) << ' '
+                   << (f.genotype.smoke ? 1 : 0) << ' ' << static_cast<int>(f.genotype.presetColor) << ' '
+                   << (f.genotype.usePreset ? 1 : 0) << ' ' << (f.genotype.dominantWhite ? 1 : 0) << '\n';
+            buffer << static_cast<int>(f.temperament.primary) << ' ' << static_cast<int>(f.temperament.secondary) << '\n';
+            buffer << "FALLEN_END\n";
+        }
+
+        std::string b64 = base64Encode(buffer.str());
+        std::cout << "\n--- EXPORT SAVE (Base64) ---\n"
+                  << "Panjang: " << b64.size() << " karakter\n"
+                  << "1. Tampilkan di layar (bisa di-copy)\n"
+                  << "2. Simpan ke file (\"" << defaultExportFile << "\")\n"
+                  << "0. Batal\n";
+        int opt = promptInt("Pilih: ");
+        if (opt == 1)
+        {
+            std::cout << "\n----- BEGIN EXPORT -----\n"
+                      << b64 << "\n----- END EXPORT -----\n";
+            std::cout << "\n[!] Copy teks di antara BEGIN dan END untuk backup.\n";
+        }
+        else if (opt == 2)
+        {
+            std::ofstream out(defaultExportFile);
+            if (!out.is_open())
+            {
+                std::cout << "  [!] Gagal membuka file " << defaultExportFile << "\n";
+                return;
+            }
+            out << b64;
+            out.close();
+            std::cout << "  -> Berhasil export ke \"" << defaultExportFile << "\" (" << b64.size() << " karakter).\n";
+        }
+    }
+
+    void importSaveFromBase64()
+    {
+        std::cout << "\n--- IMPORT SAVE (Base64) ---\n"
+                  << "Save saat ini akan TERTIMPA!\n"
+                  << "1. Baca dari file (\"" << defaultExportFile << "\")\n"
+                  << "2. Paste manual (ketik base64 di baris berikut)\n"
+                  << "0. Batal\n";
+        int opt = promptInt("Pilih: ");
+        if (opt == 0)
+            return;
+        std::string b64;
+        if (opt == 1)
+        {
+            std::ifstream in(defaultExportFile);
+            if (!in.is_open())
+            {
+                std::cout << "  [!] File \"" << defaultExportFile << "\" tidak ditemukan.\n";
+                return;
+            }
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            b64 = ss.str();
+        }
+        else if (opt == 2)
+        {
+            std::cout << "Paste base64 di sini (satu baris, Enter untuk selesai):\n";
+            std::getline(std::cin, b64);
+        }
+        else
+        {
+            return;
+        }
+
+        // Trim whitespace
+        while (!b64.empty() && (b64.back() == '\n' || b64.back() == '\r' || b64.back() == ' '))
+            b64.pop_back();
+        size_t first = b64.find_first_not_of(" \t\r\n");
+        if (first != std::string::npos)
+            b64 = b64.substr(first);
+
+        std::string decoded = base64Decode(b64);
+        std::istringstream in(decoded);
+
+        std::string header;
+        if (!(in >> header) || header != "CATEMPIRE_SAVE_V4")
+        {
+            std::cout << "  [!] Format save tidak valid (bukan CATEMPIRE_SAVE_V4).\n";
+            return;
+        }
+
+        std::string rngStr;
+        if (!readLengthPrefixedString(in, rngStr))
+        {
+            std::cout << "  [!] Gagal membaca state RNG.\n";
+            return;
+        }
+        std::istringstream rngIn(rngStr);
+        std::mt19937 newRng;
+        rngIn >> newRng;
+
+        int loadedWeeks = 0, loadedMoney = 0, loadedFood = 0, loadedWater = 0, loadedPrey = 0;
+        int loadedNextId = 1, loadedAutoCnt = 1, loadedShowAll = 1, loadedCheat = 0;
+        if (!(in >> loadedWeeks >> loadedMoney >> loadedFood >> loadedWater >> loadedPrey >> loadedNextId >> loadedAutoCnt >> loadedShowAll))
+        {
+            std::cout << "  [!] Data utama rusak.\n";
+            return;
+        }
+        if (!(in >> loadedCheat))
+        {
+            in.clear();
+            std::string dummy;
+            std::getline(in, dummy);
+            loadedCheat = 0;
+        }
+
+        Equipment loadedEq;
+        int hasFormulaInt = 0;
+        if (!(in >> loadedEq.litterBoxes >> loadedEq.litterCleanliness >> loadedEq.scratchingPosts >> loadedEq.nestingBoxes >> loadedEq.toys >> loadedEq.groomingKits >> hasFormulaInt >> loadedEq.medicineStock))
+        {
+            std::cout << "  [!] Data peralatan rusak.\n";
+            return;
+        }
+        loadedEq.hasKittenFormula = (hasFormulaInt != 0);
+
+        size_t catCount = 0;
+        if (!(in >> catCount))
+        {
+            std::cout << "  [!] Jumlah kucing rusak.\n";
+            return;
+        }
+        std::vector<Cat> loadedCats;
+        loadedCats.reserve(catCount);
+        for (size_t i = 0; i < catCount; ++i)
+        {
+            Cat c;
+            if (!Cat::loadFromStream(in, c, 4))
+            {
+                std::cout << "  [!] Gagal membaca kucing ke-" << (i + 1) << ".\n";
+                return;
+            }
+            loadedCats.push_back(std::move(c));
+        }
+
+        size_t fallenCount = 0;
+        std::vector<FallenCatRecord> loadedFallen;
+        if (in >> fallenCount)
+        {
+            loadedFallen.reserve(fallenCount);
+            for (size_t i = 0; i < fallenCount; ++i)
+            {
+                std::string fTag;
+                if (!(in >> fTag) || fTag != "FALLEN_BEGIN")
+                {
+                    std::cout << "  [!] Data arsip kucing wafat rusak.\n";
+                    return;
+                }
+                FallenCatRecord f;
+                int sx = 0, orig = 0, col = 0, neut = 0, vac = 0;
+                if (!(in >> f.originalId >> sx >> orig >> col >> f.ageWeeks >> neut >> vac))
+                {
+                    std::cout << "  [!] Gagal membaca atribut arsip.\n";
+                    return;
+                }
+                f.sex = static_cast<Sex>(sx);
+                f.origin = static_cast<Origin>(orig);
+                f.color = static_cast<CoatColor>(col);
+                f.neutered = (neut != 0);
+                f.vaccinated = (vac != 0);
+                if (!readLengthPrefixedString(in, f.name) ||
+                    !readLengthPrefixedString(in, f.motherName) ||
+                    !readLengthPrefixedString(in, f.fatherName) ||
+                    !readLengthPrefixedString(in, f.causeOfDeath) ||
+                    !readLengthPrefixedString(in, f.diedOnDate))
+                {
+                    std::cout << "  [!] Gagal membaca teks arsip.\n";
+                    return;
+                }
+                int x1Code = 111, x2Code = 111, xxy = 0, ag = 1, dil = 0, ws = 0, sm = 0, pCol = 5, useP = 0, dw = 0;
+                if (!(in >> x1Code >> x2Code >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP >> dw))
+                {
+                    std::cout << "  [!] Gagal membaca genotipe arsip.\n";
+                    return;
+                }
+                f.genotype.x1 = static_cast<char>(x1Code);
+                f.genotype.x2 = static_cast<char>(x2Code);
+                f.genotype.hasXXY = (xxy != 0);
+                f.genotype.agouti = (ag != 0);
+                f.genotype.diluted = (dil != 0);
+                f.genotype.whiteSpotting = (ws != 0);
+                f.genotype.smoke = (sm != 0);
+                f.genotype.presetColor = static_cast<CoatColor>(pCol);
+                f.genotype.usePreset = (useP != 0);
+                f.genotype.dominantWhite = (dw != 0);
+                int t1 = 0, t2 = 1;
+                if (!(in >> t1 >> t2))
+                {
+                    std::cout << "  [!] Gagal membaca temperamen arsip.\n";
+                    return;
+                }
+                f.temperament.primary = static_cast<Temperament>(t1);
+                f.temperament.secondary = static_cast<Temperament>(t2);
+                std::string endTag;
+                if (!(in >> endTag) || endTag != "FALLEN_END")
+                {
+                    std::cout << "  [!] Penutup arsip tidak valid.\n";
+                    return;
+                }
+                loadedFallen.push_back(std::move(f));
+            }
+        }
+
+        rng = newRng;
+        totalWeeksElapsed = loadedWeeks;
+        money = loadedMoney;
+        foodStock = loadedFood;
+        waterStock = loadedWater;
+        preyPool = loadedPrey;
+        nextCatId = loadedNextId;
+        autoNameCounter = loadedAutoCnt;
+        showAllCats = (loadedShowAll != 0);
+        cheatUnlimitedCoins = (loadedCheat != 0);
+        eq = loadedEq;
+        cats = std::move(loadedCats);
+        fallenCats = std::move(loadedFallen);
+
+        std::cout << "  -> Berhasil import save! (" << cats.size() << " kucing, "
+                  << formatCalendarDate(totalWeeksElapsed) << ")\n";
+        std::cout << "  [i] Jumlah base64: " << b64.size() << " karakter\n";
+    }
+
     void saveGameToFile() const
     {
         std::string filename = promptName(
@@ -2725,25 +3007,21 @@ private:
             std::cout << "  [!] Gagal membuka file \"" << filename << "\" untuk menulis.\n";
             return;
         }
-
         out << "CATEMPIRE_SAVE_V4\n";
         {
             std::ostringstream rngStr;
             rngStr << rng;
             writeLengthPrefixedString(out, rngStr.str());
         }
-
         out << totalWeeksElapsed << ' ' << money << ' ' << foodStock << ' ' << waterStock << ' '
             << preyPool << ' ' << nextCatId << ' ' << autoNameCounter << ' ' << (showAllCats ? 1 : 0)
             << ' ' << (cheatUnlimitedCoins ? 1 : 0) << '\n';
         out << eq.litterBoxes << ' ' << eq.litterCleanliness << ' ' << eq.scratchingPosts << ' '
             << eq.nestingBoxes << ' ' << eq.toys << ' ' << eq.groomingKits << ' '
             << (eq.hasKittenFormula ? 1 : 0) << ' ' << eq.medicineStock << '\n';
-
         out << cats.size() << '\n';
         for (const auto &c : cats)
             c.saveToStream(out);
-
         out << fallenCats.size() << '\n';
         for (const auto &f : fallenCats)
         {
@@ -2764,10 +3042,9 @@ private:
             out << static_cast<int>(f.temperament.primary) << ' ' << static_cast<int>(f.temperament.secondary) << '\n';
             out << "FALLEN_END\n";
         }
-
         if (!out.good())
         {
-            std::cout << "  [!] Terjadi kesalahan saat menulis data ke file.\n";
+            std::cout << "  [!] Terjadi kesalahan saat menulis data.\n";
             return;
         }
         std::cout << "  -> Progres berhasil disimpan ke \"" << filename << "\" ("
@@ -2809,17 +3086,16 @@ private:
             saveVersion = 3;
             std::random_device rd;
             rng.seed(rd() ^ static_cast<unsigned>(std::chrono::high_resolution_clock::now().time_since_epoch().count()));
-            std::cout << "  [i] Save V3 terdeteksi, migrasi otomatis ke V4 (RNG akan di-seed ulang).\n";
+            std::cout << "  [i] Save V3 terdeteksi, migrasi otomatis ke V4.\n";
         }
         else
         {
-            std::cout << "  [!] Format save tidak dikenali (butuh V3 atau V4).\n";
+            std::cout << "  [!] Format save tidak dikenali.\n";
             return;
         }
 
         int loadedWeeks = 0, loadedMoney = 0, loadedFood = 0, loadedWater = 0, loadedPrey = 0;
-        int loadedNextId = 1, loadedAutoCnt = 1, loadedShowAll = 1;
-        int loadedCheat = 0;
+        int loadedNextId = 1, loadedAutoCnt = 1, loadedShowAll = 1, loadedCheat = 0;
         if (!(in >> loadedWeeks >> loadedMoney >> loadedFood >> loadedWater >> loadedPrey >> loadedNextId >> loadedAutoCnt >> loadedShowAll))
         {
             std::cout << "  [!] Data utama di file rusak.\n";
@@ -2832,7 +3108,6 @@ private:
             std::getline(in, dummy);
             loadedCheat = 0;
         }
-        cheatUnlimitedCoins = (loadedCheat != 0);
 
         Equipment loadedEq;
         int hasFormulaInt = 0;
@@ -2872,14 +3147,14 @@ private:
                 std::string fTag;
                 if (!(in >> fTag) || fTag != "FALLEN_BEGIN")
                 {
-                    std::cout << "  [!] Data arsip kucing wafat rusak.\n";
+                    std::cout << "  [!] Data arsip rusak.\n";
                     return;
                 }
                 FallenCatRecord f;
                 int sx = 0, orig = 0, col = 0, neut = 0, vac = 0;
                 if (!(in >> f.originalId >> sx >> orig >> col >> f.ageWeeks >> neut >> vac))
                 {
-                    std::cout << "  [!] Gagal membaca atribut arsip.\n";
+                    std::cout << "  [!] Gagal baca atribut arsip.\n";
                     return;
                 }
                 f.sex = static_cast<Sex>(sx);
@@ -2887,17 +3162,15 @@ private:
                 f.color = static_cast<CoatColor>(col);
                 f.neutered = (neut != 0);
                 f.vaccinated = (vac != 0);
-
                 if (!readLengthPrefixedString(in, f.name) ||
                     !readLengthPrefixedString(in, f.motherName) ||
                     !readLengthPrefixedString(in, f.fatherName) ||
                     !readLengthPrefixedString(in, f.causeOfDeath) ||
                     !readLengthPrefixedString(in, f.diedOnDate))
                 {
-                    std::cout << "  [!] Gagal membaca teks arsip.\n";
+                    std::cout << "  [!] Gagal baca teks arsip.\n";
                     return;
                 }
-
                 int x1Code = 111, x2Code = 111, xxy = 0, ag = 1, dil = 0, ws = 0, sm = 0, pCol = 5, useP = 0, dw = 0;
                 bool okG = false;
                 if (saveVersion >= 4)
@@ -2910,7 +3183,7 @@ private:
                 }
                 if (!okG)
                 {
-                    std::cout << "  [!] Gagal membaca genotipe arsip.\n";
+                    std::cout << "  [!] Gagal baca genotipe arsip.\n";
                     return;
                 }
                 f.genotype.x1 = static_cast<char>(x1Code);
@@ -2927,20 +3200,18 @@ private:
                 {
                     f.genotype.dominantWhite = true;
                 }
-
                 int t1 = 0, t2 = 1;
                 if (!(in >> t1 >> t2))
                 {
-                    std::cout << "  [!] Gagal membaca temperamen arsip.\n";
+                    std::cout << "  [!] Gagal baca temperamen arsip.\n";
                     return;
                 }
                 f.temperament.primary = static_cast<Temperament>(t1);
                 f.temperament.secondary = static_cast<Temperament>(t2);
-
                 std::string endTag;
                 if (!(in >> endTag) || endTag != "FALLEN_END")
                 {
-                    std::cout << "  [!] Penutup arsip kucing wafat tidak valid.\n";
+                    std::cout << "  [!] Penutup arsip tidak valid.\n";
                     return;
                 }
                 loadedFallen.push_back(std::move(f));
@@ -2955,24 +3226,13 @@ private:
         nextCatId = loadedNextId;
         autoNameCounter = loadedAutoCnt;
         showAllCats = (loadedShowAll != 0);
+        cheatUnlimitedCoins = (loadedCheat != 0);
         eq = loadedEq;
         cats = std::move(loadedCats);
         fallenCats = std::move(loadedFallen);
 
         std::cout << "  -> Progres dimuat dari \"" << filename << "\" ("
                   << cats.size() << " kucing, " << formatCalendarDate(totalWeeksElapsed) << ").\n";
-        if (cheatUnlimitedCoins)
-        {
-            std::cout << "  [i] Status Unlimited Coins: AKTIF (dari save).\n";
-        }
-        int eternalCount = 0;
-        for (const auto &c : cats)
-            if (c.eternal)
-                eternalCount++;
-        if (eternalCount > 0)
-        {
-            std::cout << "  [i] Kucing Eternal: " << eternalCount << " kucing.\n";
-        }
     }
 
     void printStatsBar() const
@@ -2992,7 +3252,7 @@ private:
                 eterCnt++;
         }
         std::cout << "==========================================\n"
-                  << "CAT EMPIRE v2.9" << (cheatUnlimitedCoins ? " [CHEAT]" : "")
+                  << "CAT EMPIRE v3.3" << (cheatUnlimitedCoins ? " [CHEAT]" : "")
                   << " | " << formatCalendarDate(totalWeeksElapsed) << "\n"
                   << "Koin: " << (cheatUnlimitedCoins ? "∞ (Unlimited)" : std::to_string(money))
                   << " | Makan: " << foodStock << " | Air: " << waterStock << "\n"
@@ -3054,11 +3314,10 @@ private:
         if (!foundAlert)
             std::cout << "  [OK] Kondisi semua kucing terpantau stabil.\n";
 
-        std::cout << "\nPanduan Singkat Update 2.9:\n"
-                  << "  * Menu 18 (Cheat): Unlimited Coins + Eternal Cat.\n"
-                  << "  * Menu 21 (Eternal Cat): toggle anti-mati per kucing / massal.\n"
-                  << "  * Kucing Eternal: health min 25%, tidak bisa mati (umur tua, lapar, duel, dll).\n"
-                  << "  * Menu 19 (Adopsi Liar) & 20 (Boost Birahi) tetap tersedia.\n";
+        std::cout << "\nPanduan Singkat Update 3.3:\n"
+                  << "  * Menu 22 (Export Save): ekspor base64 untuk backup\n"
+                  << "  * Menu 23 (Import Save): impor base64 (menimpa save saat ini)\n"
+                  << "  * Semua fitur v2.9 tetap ada: vaksin, steril, jual, eternal, dll\n";
     }
 
     void rescueWildCatsScenario()
@@ -3124,14 +3383,10 @@ private:
                 }
                 std::cout << "  -> [ADOPTI] Semua " << rescued.size()
                           << " anak kucing resmi jadi Milikmu!\n";
-                printDialogue("Kamu", "Mulai sekarang kalian semua bagian dari keluarga!");
-                for (Cat *k : rescued)
-                    printDialogue(k->name, "Mew-mew~ terima kasih sudah mengadopsiku!");
             }
             else if (opt == 2)
             {
                 std::cout << "  -> Semua anak kucing dibiarkan tetap liar (Stray).\n";
-                printDialogue("Kamu", "Baik, kalian bebas dulu. Kalau mau pulang, pintuku terbuka.");
             }
             else
             {
@@ -3162,9 +3417,6 @@ private:
                                                "Kit-" + std::to_string(autoNameCounter++));
                 cats.emplace_back(nextCatId++, kName, sx, Origin::Stray, cg, ct, 2, momName, "Unknown");
             }
-            printDialogue("Kamu", "Selamat datang " + momName + " dan anak-anakmu di rumah baru.");
-            printDialogue(momName, "Mrr-purr... akhirnya anak-anakku punya tempat aman.");
-
             std::cout << "\n  Adopsi seluruh keluarga (induk + " << count
                       << " anak) jadi Milikmu? (1 = Ya, 2 = Biarkan liar, 3 = Pilih satu-satu)\n";
             int opt = promptInt("  Pilih (1/2/3): ");
@@ -3182,13 +3434,10 @@ private:
                     }
                 }
                 std::cout << "  -> [ADOPTI] " << adopted << " kucing keluarga resmi jadi Milikmu!\n";
-                printDialogue("Kamu", "Mulai sekarang kalian semua bagian dari keluarga!");
-                printDialogue(momName, "Mrr-purr... terima kasih sudah mengadopsi kami sekeluarga!");
             }
             else if (opt == 2)
             {
                 std::cout << "  -> Keluarga dibiarkan tetap liar.\n";
-                printDialogue("Kamu", "Baik, kalian bebas dulu. Aku tetap mengawasi dari jauh.");
             }
             else
             {
@@ -3221,10 +3470,6 @@ private:
                                                "Kit-" + std::to_string(autoNameCounter++));
                 cats.emplace_back(nextCatId++, kName, sx, Origin::Stray, cg, ct, 2, momName, dadName);
             }
-            printDialogue("Kamu", "Satu keluarga lengkap bergabung hari ini!");
-            printDialogue(dadName, "Mrrp, aku akan menjaga " + momName + " dan anak-anak kita.");
-            printDialogue(momName, "Purr~ kita jaga keluarga kecil ini bersama ya, " + dadName + ".");
-
             size_t familySize = static_cast<size_t>(count) + 2;
             size_t familyStart = cats.size() - familySize;
             std::cout << "\n  Adopsi seluruh keluarga (" << familySize
@@ -3243,14 +3488,10 @@ private:
                     }
                 }
                 std::cout << "  -> [ADOPTI] " << adopted << " kucing keluarga resmi jadi Milikmu!\n";
-                printDialogue("Kamu", "Mulai sekarang kalian semua bagian dari keluarga!");
-                printDialogue(dadName, "Mrrp! Aku akan menjaga seluruh keluarga di rumah kita.");
-                printDialogue(momName, "Purr~ terima kasih, sekarang kami punya rumah.");
             }
             else if (opt == 2)
             {
                 std::cout << "  -> Keluarga dibiarkan tetap liar.\n";
-                printDialogue("Kamu", "Baik, kalian bebas dulu. Aku tetap mengawasi dari jauh.");
             }
             else
             {
@@ -3283,8 +3524,7 @@ private:
             {
                 if (!cats[i].isOwned())
                 {
-                    std::cout << "  [!] Hanya kucing Milikmu yang bisa diadopsi/dijual ("
-                              << originToStr(cats[i].origin) << " tidak bisa).\n";
+                    std::cout << "  [!] Hanya kucing Milikmu yang bisa diadopsi/dijual.\n";
                     return;
                 }
                 if (cats[i].isNeonatal() || cats[i].nursing)
@@ -3301,7 +3541,7 @@ private:
                 std::string catName = cats[i].name;
                 std::cout << "  -> " << catName << " diadopsi/terjual: +" << val << " koin.\n";
                 printDialogue("Kamu", "Semoga bahagia di rumah barumu ya, " + catName + "!");
-                printDialogue(catName, "Mrr-purr... terima kasih sudah merawatku sampai siap diadopsi!");
+                printDialogue(catName, "Mrr-purr... terima kasih sudah merawatku!");
                 money += val;
                 cats.erase(cats.begin() + static_cast<long>(i));
                 return;
@@ -3324,7 +3564,6 @@ private:
                   << "9. Kitten Formula (+1 paket - 75 koin) [Status: " << (eq.hasKittenFormula ? "Ada" : "Belum") << "]\n"
                   << "0. Kembali\n";
         int opt = promptInt("Pilih: ");
-
         switch (opt)
         {
         case 1:
@@ -3334,7 +3573,6 @@ private:
             {
                 foodStock += qty * 5;
                 std::cout << "  -> +" << (qty * 5) << " makanan ditambahkan (Total: " << foodStock << ").\n";
-                printDialogue("Kamu", "Stok makanan baru sudah tiba di rak!");
             }
             break;
         }
@@ -3345,7 +3583,6 @@ private:
             {
                 waterStock += qty * 5;
                 std::cout << "  -> +" << (qty * 5) << " air minum ditambahkan (Total: " << waterStock << ").\n";
-                printDialogue("Kamu", "Air minum segar sudah disiapkan!");
             }
             break;
         }
@@ -3366,7 +3603,6 @@ private:
             {
                 eq.litterCleanliness = 100;
                 std::cout << "  -> Litter Box dibersihkan hingga 100%.\n";
-                printDialogue("Kamu", "Pasir litter box sudah bersih dan segar!");
             }
             break;
         }
@@ -3417,7 +3653,7 @@ private:
             {
                 eq.hasKittenFormula = true;
                 foodStock += qty * 4;
-                std::cout << "  -> Kitten Formula aktif & +" << (qty * 4) << " porsi nutrisi anak kucing.\n";
+                std::cout << "  -> Kitten Formula aktif & +" << (qty * 4) << " porsi.\n";
             }
             break;
         }
@@ -3480,15 +3716,15 @@ public:
                       << "9. Toko (Jumlah)  10. Ganti Nama    11. Petunjuk       12. Maju Waktu\n"
                       << "13. Mode (" << (showAllCats ? "Semua" : "Ringkas") << ")  14. Simpan        15. Muat Save      16. Hidupkan Kucing\n"
                       << "17. Berkelahi     18. Cheat Menu" << (cheatUnlimitedCoins ? " [ON]" : "")
-                      << "  19. Adopsi Kucing Liar  20. Boost Birahi\n"
-                      << "21. Eternal Cat (Anti-Mati)\n"
+                      << "  19. Adopsi Liar  20. Boost Birahi\n"
+                      << "21. Eternal Cat   22. Export Save   23. Import Save\n"
                       << "0. Keluar\n";
 
             int choice = promptInt("Pilih: ");
             if (choice == -1 || choice == 0)
             {
                 clearScreen();
-                std::cout << "Sampai jumpa di Cat Empire v2.9!\n";
+                std::cout << "Sampai jumpa di Cat Empire v3.3!\n";
                 break;
             }
 
@@ -3573,6 +3809,12 @@ public:
                 break;
             case 21:
                 eternalCatMenu();
+                break;
+            case 22:
+                exportSaveToBase64();
+                break;
+            case 23:
+                importSaveFromBase64();
                 break;
             default:
                 std::cout << "  [!] Pilihan tidak dikenal.\n";
