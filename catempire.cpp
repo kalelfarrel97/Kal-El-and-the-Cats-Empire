@@ -1575,7 +1575,7 @@ public:
         out << statLifetimeWeeks << ' ' << statHuntWins << ' ' << statHuntTotal << ' '
             << statDuelWins << ' ' << statDuelTotal << ' ' << statKittens << ' '
             << statCared << ' ' << statSickCount << ' ' << legacyHealth << '\n';
-        // v4.0 fields
+        // v4.1 fields
         out << bondWithOwner << ' ' << trauma << ' ' << trustInOwner
             << ' ' << (hasKittens ? 1 : 0) << ' ' << motherId << ' ' << fatherId << '\n';
         out << friends.size();
@@ -1646,7 +1646,7 @@ public:
         outCat.currentBehavior = static_cast<Behavior>(beh);
         if (!(in >> outCat.statLifetimeWeeks >> outCat.statHuntWins >> outCat.statHuntTotal >> outCat.statDuelWins >> outCat.statDuelTotal >> outCat.statKittens >> outCat.statCared >> outCat.statSickCount >> outCat.legacyHealth))
             return false;
-        // v4.0 fields (dengan fallback)
+        // v4.1 fields (dengan fallback)
         int hk = 0;
         if (!(in >> outCat.bondWithOwner >> outCat.trauma >> outCat.trustInOwner >> hk >> outCat.motherId >> outCat.fatherId))
         {
@@ -1786,16 +1786,14 @@ private:
                 return &c;
         return nullptr;
     }
+    // v4.2: Semua fitur dapat digunakan pada kucing domestik, stray, maupun feral.
+    // Asal kucing hanya memengaruhi perilaku/statistik, bukan hak akses fitur.
     bool requireOwned(Cat *c, const std::string &actionName)
     {
+        (void)actionName;
         if (!c)
         {
             std::cout << "  [!] " << tr("ID tidak ditemukan", "ID not found") << "\n";
-            return false;
-        }
-        if (!c->isOwned())
-        {
-            std::cout << "  [!] " << c->name << " " << tr("bukan milikmu", "not yours") << "\n";
             return false;
         }
         return true;
@@ -1819,6 +1817,39 @@ private:
         }
         return false;
     }
+    bool offerAdoptionGroup(const std::vector<int> &catIds, const std::string &groupLabel)
+    {
+        if (catIds.empty())
+            return false;
+        std::cout << "\n  " << groupLabel << " (" << catIds.size() << " "
+                  << tr("kucing", "cats") << ")\n"
+                  << "  " << tr("Adopsi semuanya atau biarkan tetap di alam/jalanan?", "Adopt everyone or leave them in the wild/on the streets?")
+                  << " (1=Adopsi semua, 2=Biarkan): ";
+        int opt = promptInt("");
+        if (opt != 1)
+        {
+            std::cout << "  -> " << tr("Mereka tetap tidak diadopsi.", "They remain unadopted.") << "\n";
+            return false;
+        }
+        int adoptedCount = 0;
+        for (int catId : catIds)
+        {
+            Cat *c = findCatById(catId);
+            if (!c || c->isOwned())
+                continue;
+            c->origin = Origin::Domestic;
+            if (c->temperament.primary == Temperament::Affectionate)
+                c->trust = std::min(c->maxTrustCap(), c->trust + 10);
+            c->stress = std::max(0, c->stress - 10);
+            c->bondWithOwner = 20;
+            c->addDiary(tr("Aku diadopsi!", "I got adopted!"), totalWeeksElapsed);
+            ++stats.adopted;
+            ++adoptedCount;
+        }
+        std::cout << "  -> [ADOPSI] " << adoptedCount << " " << tr("kucing", "cats") << "\n";
+        return adoptedCount > 0;
+    }
+
     bool hasAdultMentor() const
     {
         for (const auto &c : cats)
@@ -2021,7 +2052,7 @@ private:
             return;
         if (!requireOwned(c, "roleplay"))
             return;
-        std::cout << "\n=== ROLEPLAY: " << c->name << " ===\n"
+        std::cout << "\n=== ROLEPLAY: " << c->name << " (ALL ORIGINS) ===\n"
                   << "Bond: " << c->bondWithOwner << "/100 · Trauma: " << c->trauma
                   << "/100 · Trust: " << c->trust << "%\n"
                   << "1. " << tr("Elus kepala", "Pet head") << " (Bond +5)\n"
@@ -2510,7 +2541,7 @@ private:
         {
             int cnt = 0;
             for (auto &c : cats)
-                if (c.isOwned() && c.feedAndDrink(foodStock, waterStock, eq.hasKittenFormula, true))
+                if (c.feedAndDrink(foodStock, waterStock, eq.hasKittenFormula, true))
                     cnt++;
             std::cout << "  -> " << cnt << " " << tr("diproses", "processed") << "\n";
         }
@@ -2530,7 +2561,7 @@ private:
         {
             int cnt = 0;
             for (auto &c : cats)
-                if (c.isOwned() && c.batheAndGroom(eq, true))
+                if (c.batheAndGroom(eq, true))
                     cnt++;
             std::cout << "  -> " << cnt << "\n";
         }
@@ -2556,7 +2587,7 @@ private:
             }
             int cnt = 0;
             for (auto &c : cats)
-                if (c.isOwned() && c.useOrStimulateToilet(eq, true))
+                if (c.useOrStimulateToilet(eq, true))
                     cnt++;
             std::cout << "  -> " << cnt << "\n";
         }
@@ -2576,7 +2607,7 @@ private:
         {
             int cnt = 0;
             for (auto &c : cats)
-                if (c.isOwned() && c.interactPlay(eq, true))
+                if (c.interactPlay(eq, true))
                     cnt++;
             std::cout << "  -> " << cnt << "\n";
         }
@@ -2630,7 +2661,7 @@ private:
         {
             int cnt = 0;
             for (auto &c : cats)
-                if (c.isOwned() && c.vetQuickCheckup(money, eq, true))
+                if (c.vetQuickCheckup(money, eq, true))
                     cnt++;
             std::cout << "  -> " << cnt << "\n";
         }
@@ -2756,8 +2787,6 @@ private:
         }
         for (auto &c : cats)
         {
-            if (!c.isOwned())
-                continue;
             bool neonateUnsupported = c.isNeonatal() && !eq.hasKittenFormula && !c.nursing;
             if (c.hunger < 55 && foodStock > 0 && !neonateUnsupported)
             {
@@ -2863,7 +2892,7 @@ private:
                     continue;
                 for (auto &other : cats)
                 {
-                    if (other.id == c.id || other.hasDisease() || !other.isOwned() || other.vaccinated || other.eternal)
+                    if (other.id == c.id || other.hasDisease() || other.vaccinated || other.eternal)
                         continue;
                     if ((int)(rng() % 100) < 8)
                     {
@@ -2911,7 +2940,8 @@ private:
             currentEventDesc = "+1 kitten";
             {
                 Sex sex = (rng() % 2 == 0) ? Sex::Male : Sex::Female;
-                Cat k(nextCatId++, "Found-" + std::to_string(nextCatId), sex, Origin::Domestic,
+                int foundId = nextCatId++;
+                Cat k(foundId, "Found-" + std::to_string(foundId), sex, Origin::Domestic,
                       static_cast<CoatColor>(rng() % 24), 4, 0, rng, static_cast<Breed>(rng() % 8));
                 cats.push_back(k);
             }
@@ -2951,20 +2981,18 @@ private:
             currentEventName = tr("Kunjungan Vet", "Vet Visit");
             currentEventDesc = tr("+10 HP semua", "+10 HP all");
             for (auto &c : cats)
-                if (c.isOwned())
-                    c.health = std::min(100, c.health + 10);
+                c.health = std::min(100, c.health + 10);
             break;
         case 10:
             currentEventName = tr("Kucing Hilang", "Lost Cat");
             currentEventDesc = tr("Satu terluka", "One injured");
             {
-                std::vector<Cat *> owned;
+                std::vector<Cat *> population;
                 for (auto &c : cats)
-                    if (c.isOwned())
-                        owned.push_back(&c);
-                if (!owned.empty())
+                    population.push_back(&c);
+                if (!population.empty())
                 {
-                    Cat *v = owned[rng() % owned.size()];
+                    Cat *v = population[rng() % population.size()];
                     if (!v->eternal)
                     {
                         v->health = std::max(5, v->health - 20);
@@ -3030,100 +3058,166 @@ private:
     }
     void rescueMenu()
     {
+        std::cout << "\n=== " << tr("RESCUE KUCING", "CAT RESCUE") << " ===\n"
+                  << "1. " << tr("Kucing dewasa (Stray/Feral)", "Adult cat (Stray/Feral)") << "\n"
+                  << "2. " << tr("Kitten yatim tanpa induk (1-6 ekor)", "Orphan kittens without a mother (1-6)") << "\n"
+                  << "3. " << tr("Induk + kittens (1-6 ekor)", "Mother + kittens (1-6)") << "\n"
+                  << "4. " << tr("Induk + ayah + kittens (1-6 ekor)", "Mother + father + kittens (1-6)") << "\n"
+                  << "5. " << tr("Kucing yang sudah ada tetapi belum diadopsi", "Existing cats that have not been adopted") << "\n"
+                  << "0. " << tr("Kembali", "Back") << "\n";
+        int mode = promptInt(tr("Pilih: ", "Choose: "));
+        if (mode == 0)
+            return;
+
+        if (mode == 5)
+        {
+            std::vector<int> availableIds;
+            std::cout << "\n"
+                      << tr("Kucing yang belum diadopsi:", "Cats available for adoption:") << "\n";
+            for (const auto &c : cats)
+            {
+                if (c.isOwned())
+                    continue;
+                availableIds.push_back(c.id);
+                std::cout << "  [" << c.id << "] " << c.name << " - "
+                          << (c.origin == Origin::Feral ? "Feral" : "Stray") << ", "
+                          << (c.sex == Sex::Male ? tr("Jantan", "Male") : tr("Betina", "Female"))
+                          << ", " << colorToStr(c.color) << "\n";
+            }
+            if (availableIds.empty())
+            {
+                std::cout << "  " << tr("Tidak ada kucing yang belum diadopsi.", "There are no unadopted cats.") << "\n";
+                return;
+            }
+            int id = promptInt(tr("Masukkan ID untuk melihat pilihan adopsi (0=batal): ", "Enter a cat ID to choose adoption (0=cancel): "));
+            if (id == 0)
+                return;
+            Cat *target = findCatById(id);
+            if (!target || target->isOwned())
+            {
+                std::cout << "  [!] " << tr("ID tidak valid atau kucing sudah diadopsi.", "Invalid ID or cat is already adopted.") << "\n";
+                return;
+            }
+            offerAdoption(*target, target->origin == Origin::Feral ? "liar" : "jalanan");
+            return;
+        }
+
+        if (mode < 1 || mode > 4)
+            return;
         int cost = eventAdoptBonus ? 30 : 45;
         if (!cheatUnlimitedCoins && money < cost)
+        {
+            std::cout << "  [!] " << tr("Koin tidak cukup. Biaya rescue: ", "Not enough coins. Rescue cost: ") << cost << "\n";
             return;
+        }
         if (!cheatUnlimitedCoins)
             money -= cost;
-        std::cout << "1. Dewasa 2. Yatim 3. Induk+anak 4. Keluarga\n";
-        int mode = promptInt("");
+
         auto pickCol = [this]()
         { return static_cast<CoatColor>(rng() % 24); };
         auto pickSex = [this]()
         { return (rng() % 2 == 0) ? Sex::Male : Sex::Female; };
         auto pickBreed = [this]()
         { return static_cast<Breed>(rng() % 8); };
+        auto litterSize = [this]()
+        { return 1 + static_cast<int>(rng() % 6); };
+        std::vector<int> rescuedIds;
+        auto registerRescue = [&](Cat cat)
+        {
+            rescuedIds.push_back(cat.id);
+            cats.push_back(std::move(cat));
+            ++stats.rescued;
+        };
+
         if (mode == 1)
         {
             Sex sx = pickSex();
             CoatColor cc = pickCol();
+            Origin source = (rng() % 2 == 0) ? Origin::Stray : Origin::Feral;
             int id = nextCatId++;
-            std::string nm = promptName("Name: ", "Wild-" + std::to_string(id));
-            Cat cat(id, nm, sx, Origin::Feral, cc, 48, id, rng, pickBreed());
-            cats.push_back(cat);
-            stats.rescued++;
-            offerAdoption(cats.back(), "liar");
+            std::string nm = promptName(tr("Nama kucing: ", "Cat name: "), "Rescue-" + std::to_string(id));
+            Cat cat(id, nm, sx, source, cc, 40 + static_cast<int>(rng() % 180), id, rng, pickBreed());
+            registerRescue(std::move(cat));
+            offerAdoption(cats.back(), source == Origin::Feral ? "liar" : "jalanan");
         }
         else if (mode == 2)
         {
-            int count = 2 + rng() % 2;
+            int count = litterSize();
             for (int i = 0; i < count; ++i)
             {
                 int id = nextCatId++;
-                Cat cat(id, "Kit-" + std::to_string(id), pickSex(), Origin::Stray, pickCol(), 2, i + 1, rng, pickBreed());
-                cats.push_back(cat);
-                stats.rescued++;
+                Cat kitten(id, "Orphan-" + std::to_string(id), pickSex(),
+                           (rng() % 2 == 0) ? Origin::Stray : Origin::Feral,
+                           pickCol(), 1 + static_cast<int>(rng() % 2), i + 1, rng, pickBreed());
+                registerRescue(std::move(kitten));
             }
+            offerAdoptionGroup(rescuedIds, tr("Kelompok kitten yatim", "Orphan kitten group"));
         }
-        else if (mode == 3)
+        else
         {
+            int count = litterSize();
             int momId = nextCatId++;
-            Cat mom(momId, "Bella-" + std::to_string(momId), Sex::Female, Origin::Stray, pickCol(), 42, 1, rng, pickBreed());
+            std::string motherName = "Mother-" + std::to_string(momId);
+            Cat mom(momId, motherName, Sex::Female, Origin::Stray, pickCol(),
+                    40 + static_cast<int>(rng() % 100), 1, rng, pickBreed());
             mom.nursing = true;
-            mom.nursingWeeksLeft = 5;
+            mom.nursingWeeksLeft = 6;
             CoatGenotype mg = mom.genotype;
             TemperamentProfile mt = mom.temperament;
             Breed mb = mom.breed;
-            cats.push_back(mom);
-            int count = 2 + rng() % 2;
-            CoatGenotype emptySire;
-            TemperamentProfile emptySireTemp;
-            emptySireTemp.primary = Temperament::Active;
-            emptySireTemp.secondary = Temperament::Affectionate;
-            for (int i = 0; i < count; ++i)
+            registerRescue(std::move(mom));
+
+            CoatGenotype dg;
+            TemperamentProfile dt;
+            Breed db = Breed::Mixed;
+            std::string fatherName = "Unknown";
+            if (mode == 4)
             {
-                CoatGenotype cg = inheritCoatGenotype(pickSex(), emptySire, mg, rng);
-                TemperamentProfile ct = inheritTemperament(emptySireTemp, mt, false, rng);
-                int id = nextCatId++;
-                Cat kid(id, "Kit-" + std::to_string(id), pickSex(), Origin::Stray, cg, ct, 2, mom.name, "Unknown", mb);
-                kid.motherId = momId;
-                cats.push_back(kid);
-                stats.rescued++;
+                int dadId = nextCatId++;
+                fatherName = "Father-" + std::to_string(dadId);
+                Cat dad(dadId, fatherName, Sex::Male, Origin::Feral, pickCol(),
+                        45 + static_cast<int>(rng() % 150), 2, rng, pickBreed());
+                dg = dad.genotype;
+                dt = dad.temperament;
+                db = dad.breed;
+                registerRescue(std::move(dad));
             }
-        }
-        else if (mode == 4)
-        {
-            int momId = nextCatId++, dadId = nextCatId++;
-            Cat mom(momId, "Luna-" + std::to_string(momId), Sex::Female, Origin::Stray, pickCol(), 45, 2, rng, pickBreed());
-            mom.nursing = true;
-            mom.nursingWeeksLeft = 5;
-            Cat dad(dadId, "Max-" + std::to_string(dadId), Sex::Male, Origin::Feral, pickCol(), 52, 3, rng, pickBreed());
-            CoatGenotype mg = mom.genotype, dg = dad.genotype;
-            TemperamentProfile mt = mom.temperament, dt = dad.temperament;
-            Breed mb = mom.breed, db = dad.breed;
-            cats.push_back(mom);
-            cats.push_back(dad);
-            int count = 2 + rng() % 2;
+            else
+            {
+                dt.primary = Temperament::Active;
+                dt.secondary = Temperament::Affectionate;
+            }
+
             for (int i = 0; i < count; ++i)
             {
-                CoatGenotype cg = inheritCoatGenotype(pickSex(), dg, mg, rng);
+                Sex kittenSex = pickSex();
+                CoatGenotype cg = inheritCoatGenotype(kittenSex, dg, mg, rng);
                 TemperamentProfile ct = inheritTemperament(dt, mt, false, rng);
-                Breed cb = inheritBreed(db, mb, rng);
+                Breed cb = (mode == 4) ? inheritBreed(db, mb, rng) : mb;
                 int id = nextCatId++;
-                Cat kid(id, "Kit-" + std::to_string(id), pickSex(), Origin::Stray, cg, ct, 2, mom.name, dad.name, cb);
-                kid.motherId = momId;
-                kid.fatherId = dadId;
-                cats.push_back(kid);
-                stats.rescued++;
+                Cat kitten(id, "Kitten-" + std::to_string(id), kittenSex, Origin::Stray,
+                           cg, ct, 1 + static_cast<int>(rng() % 2), motherName, fatherName, cb);
+                kitten.motherId = momId;
+                if (mode == 4)
+                {
+                    // The father is the second rescued member in this family group.
+                    kitten.fatherId = rescuedIds[1];
+                }
+                registerRescue(std::move(kitten));
             }
+            offerAdoptionGroup(rescuedIds, mode == 3
+                                               ? tr("Induk dan anak-anaknya", "Mother and her kittens")
+                                               : tr("Satu keluarga kucing", "Complete cat family"));
         }
+        std::cout << "  " << tr("Jumlah kucing yang berhasil di-rescue: ", "Cats successfully rescued: ")
+                  << rescuedIds.size() << "\n";
     }
 
     void fightMenu()
     {
-        std::cout << "1. " << tr("Milikmu vs Milikmu (Roleplay)", "Owned vs Owned (Roleplay)") << "\n"
-                  << "2. " << tr("Milikmu vs Liar (Roleplay)", "Owned vs Wild (Roleplay)") << "\n"
-                  << "3. " << tr("Liar vs Liar (Tonton)", "Wild vs Wild") << "\n";
+        std::cout << "1. " << tr("Pilih dua kucing (Roleplay)", "Choose any two cats (Roleplay)") << "\n"
+                  << "2. " << tr("Kucing pilihan vs kucing lain", "Selected cat vs another cat") << "\n"
+                  << "3. " << tr("Dua kucing acak (Tonton)", "Two random cats (Watch)") << "\n";
         int opt = promptInt("");
         if (opt == 1)
         {
@@ -3140,26 +3234,22 @@ private:
             Cat *a = findCatById(idA);
             if (!requireOwned(a, ""))
                 return;
-            Cat *wild = nullptr;
+            Cat *opponent = nullptr;
             for (auto &c : cats)
-                if (!c.isOwned())
+                if (c.id != a->id)
                 {
-                    wild = &c;
+                    opponent = &c;
                     break;
                 }
-            if (wild)
-                roleplayDuel(a, wild);
+            if (opponent)
+                roleplayDuel(a, opponent);
         }
         else if (opt == 3)
         {
-            std::vector<Cat *> wilds;
-            for (auto &c : cats)
-                if (!c.isOwned())
-                    wilds.push_back(&c);
-            if (wilds.size() < 2)
+            if (cats.size() < 2)
                 return;
-            const Cat *a = wilds[0];
-            Cat *b = wilds[1];
+            const Cat *a = &cats[0];
+            Cat *b = &cats[1];
             std::cout << "  " << a->name << " vs " << b->name << "\n";
             if ((int)(rng() % 100) < 20 && !b->eternal)
             {
@@ -3240,7 +3330,7 @@ private:
 
     void eternalCatMenu()
     {
-        std::cout << "1. Per ID 2. Milikmu 3. SEMUA 4. Nonaktifkan 5. Daftar\n";
+        std::cout << "1. Per ID 2. SEMUA KUCING 3. SEMUA KUCING 4. Nonaktifkan 5. Daftar\n";
         int opt = promptInt("");
         if (opt == 1)
         {
@@ -3252,8 +3342,7 @@ private:
         else if (opt == 2)
         {
             for (auto &c : cats)
-                if (c.isOwned())
-                    c.eternal = true;
+                c.eternal = true;
         }
         else if (opt == 3)
         {
@@ -3424,8 +3513,6 @@ private:
         Cat *b = findCatById(idB);
         if (!a || !b || a == b)
             return;
-        if (!requireOwned(a, "") || !requireOwned(b, ""))
-            return;
         int roll = rng() % 100;
         if (roll < 50)
         {
@@ -3474,8 +3561,6 @@ private:
         {
             if (cats[i].id == id)
             {
-                if (!cats[i].isOwned())
-                    return;
                 if (cats[i].isNeonatal() || cats[i].nursing)
                     return;
                 int val = cats[i].adoptionValue();
@@ -3989,7 +4074,7 @@ private:
         }
         Season season = seasonFromWeek(totalWeeksElapsed);
         std::cout << "==========================================\n"
-                  << "CAT EMPIRE v4.0" << (cheatUnlimitedCoins ? " [CHEAT]" : "") << " | " << formatCalendarDate(totalWeeksElapsed) << "\n"
+                  << "CAT EMPIRE v4.2" << (cheatUnlimitedCoins ? " [CHEAT]" : "") << " | " << formatCalendarDate(totalWeeksElapsed) << "\n"
                   << seasonIcon(season) << " " << seasonToStr(season) << " · " << weatherToStr(weather) << "\n"
                   << "Coins: " << (cheatUnlimitedCoins ? "∞" : std::to_string(money))
                   << " | Food: " << foodStock << " | Water: " << waterStock << "\n"
@@ -4063,7 +4148,7 @@ public:
         {
             printStatsBar();
             printCats();
-            std::cout << "\n--- MENU UTAMA v4.0 ---\n"
+            std::cout << "\n--- MENU UTAMA v4.2 (ALL CATS ACCESS) ---\n"
                       << "1. Feed 2. Bath 3. Toilet 4. Play 5. Vet\n"
                       << "6. Breed 7. Hunt/Rescue 8. Sell/Adopt 9. Shop 10. Rename\n"
                       << "11. Hints 12. Time 13. Display Mode 14. Save 15. Load\n"
@@ -4072,7 +4157,7 @@ public:
                       << "24. Ancestry 25. Cat Stats 26. Diary 27. Achievements 28. Global Stats\n"
                       << "29. Breeds 30. Social\n"
                       << "31. Lang Toggle 32. Theme Toggle\n"
-                      << "=== v4.0 ROLEPLAY ===\n"
+                      << "=== v4.2 ROLEPLAY (ALL CATS) ===\n"
                       << "33. Roleplay Interact 34. Roleplay Duel 35. Roleplay Induk\n"
                       << "36. Roleplay Ayah 37. Roleplay Kitten 38. Kill Menu\n"
                       << "0. Quit\n";
