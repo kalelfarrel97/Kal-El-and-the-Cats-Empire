@@ -1,835 +1,412 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#1a1a2e">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="mobile-web-app-capable" content="yes">
-    <title>Cat Empire v3.3</title>
-    <link rel="manifest"
-        href="data:application/manifest+json,{%22name%22:%22Cat%20Empire%22,%22short_name%22:%22CatEmpire%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%231a1a2e%22,%22theme_color%22:%22%231a1a2e%22}">
-    <style>
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent
-        }
-
-        html,
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #0f0f1a;
-            color: #e8e8f0;
-            overflow-x: hidden;
-            overscroll-behavior: none
-        }
-
-        #app {
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            height: 100dvh;
-            max-width: 600px;
-            margin: 0 auto
-        }
-
-        #topbar {
-            background: #1a1a2e;
-            padding: 8px 12px;
-            border-bottom: 2px solid #2a2a4a;
-            flex-shrink: 0;
-            font-size: 12px;
-            line-height: 1.4
-        }
-
-        #topbar .row {
-            display: flex;
-            justify-content: space-between;
-            gap: 8px;
-            flex-wrap: wrap
-        }
-
-        #topbar .stat {
-            color: #a0a0c0
-        }
-
-        #topbar .val {
-            color: #ffd700;
-            font-weight: 600
-        }
-
-        #topbar .cheat-badge {
-            color: #ff6b6b;
-            font-weight: 700;
-            font-size: 11px;
-            background: #2a1a1a;
-            padding: 2px 6px;
-            border-radius: 4px
-        }
-
-        #alert-banner {
-            background: #4a2a2a;
-            border-bottom: 1px solid #8a4a4a;
-            padding: 6px 12px;
-            font-size: 11px;
-            color: #ff9b9b;
-            display: none
-        }
-
-        #alert-banner.show {
-            display: block
-        }
-
-        #alert-banner b {
-            color: #ffd700
-        }
-
-        #content {
-            flex: 1;
-            overflow-y: auto;
-            padding: 12px;
-            padding-bottom: 80px;
-            -webkit-overflow-scrolling: touch
-        }
-
-        #log {
-            font-size: 13px;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            word-break: break-word;
-            font-family: "SF Mono", Consolas, monospace
-        }
-
-        #log .dlg {
-            color: #c8d8ff;
-            font-style: italic
-        }
-
-        #log .ok {
-            color: #7bff7b
-        }
-
-        #log .err {
-            color: #ff7b7b
-        }
-
-        #log .info {
-            color: #ffd700
-        }
-
-        #log .auto {
-            color: #a0a0ff
-        }
-
-        #log .head {
-            color: #ff9bd0;
-            font-weight: 700
-        }
-
-        #log .empty {
-            color: #666;
-            text-align: center;
-            padding: 40px 0
-        }
-
-        #navbar {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            max-width: 600px;
-            margin: 0 auto;
-            background: #1a1a2e;
-            border-top: 2px solid #2a2a4a;
-            display: flex;
-            justify-content: space-around;
-            padding: 4px 0 8px;
-            z-index: 100
-        }
-
-        #navbar button {
-            background: none;
-            border: none;
-            color: #8888aa;
-            font-size: 10px;
-            padding: 6px 4px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-            cursor: pointer
-        }
-
-        #navbar button.active {
-            color: #ffd700
-        }
-
-        #navbar button .ic {
-            font-size: 20px
-        }
-
-        .overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, .85);
-            z-index: 200;
-            display: none;
-            align-items: flex-end;
-            justify-content: center;
-            padding: 12px
-        }
-
-        .overlay.show {
-            display: flex
-        }
-
-        .sheet {
-            background: #1a1a2e;
-            border-radius: 16px 16px 0 0;
-            padding: 16px;
-            width: 100%;
-            max-width: 600px;
-            max-height: 80vh;
-            overflow-y: auto;
-            border: 1px solid #2a2a4a
-        }
-
-        .sheet h2 {
-            margin: 0 0 12px;
-            font-size: 16px;
-            color: #ffd700;
-            display: flex;
-            justify-content: space-between;
-            align-items: center
-        }
-
-        .sheet h2 .close {
-            background: #2a2a4a;
-            border: none;
-            color: #fff;
-            border-radius: 8px;
-            padding: 4px 10px;
-            font-size: 14px;
-            cursor: pointer
-        }
-
-        .btn {
-            display: block;
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 8px;
-            background: #2a2a4a;
-            border: 1px solid #3a3a6a;
-            color: #e8e8f0;
-            border-radius: 10px;
-            font-size: 14px;
-            text-align: left;
-            cursor: pointer;
-            transition: background .15s
-        }
-
-        .btn:active {
-            background: #3a3a6a
-        }
-
-        .btn.primary {
-            background: #4a3a8a;
-            border-color: #6a5aca
-        }
-
-        .btn.danger {
-            background: #5a2a2a;
-            border-color: #8a4a4a
-        }
-
-        .btn.success {
-            background: #2a5a3a;
-            border-color: #4a8a5a
-        }
-
-        .btn .sub {
-            display: block;
-            font-size: 11px;
-            color: #a0a0c0;
-            margin-top: 2px
-        }
-
-        .btn .badge {
-            display: inline-block;
-            font-size: 10px;
-            padding: 1px 6px;
-            border-radius: 4px;
-            background: #4a3a8a;
-            color: #ffd700;
-            margin-left: 4px
-        }
-
-        .btn .badge.eternal {
-            background: #5a2a2a;
-            color: #ff9b9b
-        }
-
-        .cat-card {
-            background: #22223a;
-            border: 1px solid #3a3a5a;
-            border-radius: 10px;
-            padding: 10px;
-            margin-bottom: 8px;
-            font-size: 13px;
-            cursor: pointer
-        }
-
-        .cat-card .name {
-            font-weight: 700;
-            color: #fff;
-            font-size: 15px;
-            margin-bottom: 4px
-        }
-
-        .cat-card .meta {
-            color: #a0a0c0;
-            font-size: 11px;
-            line-height: 1.5
-        }
-
-        .cat-card .stats {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 4px;
-            margin-top: 6px;
-            font-size: 10px;
-            text-align: center
-        }
-
-        .cat-card .stats .s {
-            background: #2a2a4a;
-            padding: 4px 2px;
-            border-radius: 6px
-        }
-
-        .cat-card .stats .s .v {
-            font-weight: 700;
-            font-size: 12px
-        }
-
-        .cat-card .stats .s .l {
-            color: #8888aa;
-            font-size: 9px
-        }
-
-        .bar {
-            height: 6px;
-            background: #2a2a4a;
-            border-radius: 3px;
-            overflow: hidden;
-            margin-top: 2px
-        }
-
-        .bar>div {
-            height: 100%;
-            transition: width .3s
-        }
-
-        .bar .fill {
-            background: #4a8a5a
-        }
-
-        .bar .fill.low {
-            background: #8a4a4a
-        }
-
-        .bar .fill.mid {
-            background: #8a7a4a
-        }
-
-        .tabs {
-            display: flex;
-            gap: 4px;
-            margin-bottom: 12px;
-            overflow-x: auto;
-            padding-bottom: 4px
-        }
-
-        .tabs button {
-            flex-shrink: 0;
-            padding: 8px 14px;
-            background: #2a2a4a;
-            border: 1px solid #3a3a6a;
-            color: #a0a0c0;
-            border-radius: 8px;
-            font-size: 12px;
-            cursor: pointer;
-            white-space: nowrap
-        }
-
-        .tabs button.active {
-            background: #4a3a8a;
-            color: #fff;
-            border-color: #6a5aca
-        }
-
-        .pill {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 10px;
-            margin-right: 4px;
-            margin-top: 2px
-        }
-
-        .pill.vaccine {
-            background: #2a4a5a;
-            color: #9bff9b
-        }
-
-        .pill.neuter {
-            background: #4a2a5a;
-            color: #d79bff
-        }
-
-        .pill.heat {
-            background: #5a2a4a;
-            color: #ff9b9b
-        }
-
-        .pill.pregnant {
-            background: #5a4a2a;
-            color: #ffd79b
-        }
-
-        .pill.nursing {
-            background: #2a5a4a;
-            color: #9bffe8
-        }
-
-        .pill.eternal {
-            background: #5a1a1a;
-            color: #ff6b6b;
-            font-weight: 700
-        }
-
-        .empty {
-            text-align: center;
-            color: #666;
-            padding: 40px 0;
-            font-size: 13px
-        }
-
-        .toast {
-            position: fixed;
-            bottom: 90px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #4a3a8a;
-            color: #fff;
-            padding: 10px 20px;
-            border-radius: 20px;
-            font-size: 13px;
-            z-index: 300;
-            opacity: 0;
-            transition: opacity .3s;
-            pointer-events: none;
-            max-width: 90%;
-            text-align: center
-        }
-
-        .toast.show {
-            opacity: 1
-        }
-
-        .confirm-box {
-            background: #2a2a4a;
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 12px
-        }
-
-        .confirm-box .title {
-            font-size: 14px;
-            color: #ffd700;
-            margin-bottom: 8px;
-            font-weight: 600
-        }
-
-        .confirm-box .body {
-            font-size: 13px;
-            color: #c0c0d8;
-            line-height: 1.5
-        }
-
-        input[type=text],
-        textarea {
-            width: 100%;
-            padding: 12px;
-            background: #2a2a4a;
-            border: 1px solid #3a3a6a;
-            color: #fff;
-            border-radius: 8px;
-            font-size: 14px;
-            margin-bottom: 8px;
-            -webkit-appearance: none;
-            font-family: inherit
-        }
-
-        textarea {
-            min-height: 120px;
-            resize: vertical
-        }
-
-        .chem-bar {
-            height: 8px;
-            background: #2a2a4a;
-            border-radius: 4px;
-            overflow: hidden;
-            margin: 8px 0
-        }
-
-        .chem-bar>div {
-            height: 100%;
-            background: linear-gradient(90deg, #8a4a4a, #ffd700, #4a8a5a);
-            transition: width .3s
-        }
-
-        .alert-item {
-            background: #3a2a2a;
-            border-left: 3px solid #8a4a4a;
-            padding: 8px;
-            margin-bottom: 6px;
-            border-radius: 6px;
-            font-size: 12px
-        }
-
-        .alert-item.warn {
-            background: #3a3a2a;
-            border-left-color: #8a8a4a;
-            color: #ffd79b
-        }
-
-        .alert-item.ok {
-            background: #2a3a2a;
-            border-left-color: #4a8a4a;
-            color: #9bff9b
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<title>Cat Empire v4.0</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f0f1a;color:#e8e8f0;overflow-x:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:600px;margin:0 auto}
+#topbar{background:#1a1a2e;padding:8px 12px;border-bottom:2px solid #2a2a4a;flex-shrink:0;font-size:12px;line-height:1.4}
+#topbar .row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#topbar .stat{color:#a0a0c0}
+#topbar .val{color:#ffd700;font-weight:600}
+#topbar .cheat-badge{color:#ff6b6b;font-weight:700;font-size:11px;background:#2a1a1a;padding:2px 6px;border-radius:4px}
+#alert-banner{background:#4a2a2a;border-bottom:1px solid #8a4a4a;padding:6px 12px;font-size:11px;color:#ff9b9b;display:none}
+#alert-banner.show{display:block}
+#content{flex:1;overflow-y:auto;padding:12px;padding-bottom:80px}
+#log{font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;font-family:"SF Mono",Consolas,monospace}
+#log .dlg{color:#c8d8ff;font-style:italic}
+#log .ok{color:#7bff7b}
+#log .err{color:#ff7b7b}
+#log .info{color:#ffd700}
+#log .head{color:#ff9bd0;font-weight:700}
+#log .dark{color:#c93a3a;font-style:italic}
+#log .narasi{color:#d0c8f0;font-style:italic}
+#navbar{position:fixed;bottom:0;left:0;right:0;max-width:600px;margin:0 auto;background:#1a1a2e;border-top:2px solid #2a2a4a;display:flex;justify-content:space-around;padding:4px 0 8px;z-index:100}
+#navbar button{background:none;border:none;color:#8888aa;font-size:10px;padding:6px 4px;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+#navbar button.active{color:#ffd700}
+#navbar button .ic{font-size:20px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;align-items:flex-end;justify-content:center;padding:12px}
+.overlay.show{display:flex}
+.sheet{background:#1a1a2e;border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:600px;max-height:80vh;overflow-y:auto;border:1px solid #2a2a4a}
+.sheet h2{margin:0 0 12px;font-size:16px;color:#ffd700;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 .close{background:#2a2a4a;border:none;color:#fff;border-radius:8px;padding:4px 10px;font-size:14px;cursor:pointer}
+.btn{display:block;width:100%;padding:12px;margin-bottom:8px;background:#2a2a4a;border:1px solid #3a3a6a;color:#e8e8f0;border-radius:10px;font-size:14px;text-align:left;cursor:pointer}
+.btn:active{background:#3a3a6a}
+.btn.primary{background:#4a3a8a;border-color:#6a5aca}
+.btn.danger{background:#5a2a2a;border-color:#8a4a4a}
+.btn.success{background:#2a5a3a;border-color:#4a8a5a}
+.btn .sub{display:block;font-size:11px;color:#a0a0c0;margin-top:2px}
+.btn .badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:#4a3a8a;color:#ffd700;margin-left:4px}
+.cat-card{background:#22223a;border:1px solid #3a3a5a;border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px;cursor:pointer}
+.cat-card .name{font-weight:700;color:#fff;font-size:15px;margin-bottom:4px}
+.cat-card .meta{color:#a0a0c0;font-size:11px;line-height:1.5}
+.cat-card .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px;font-size:10px;text-align:center}
+.cat-card .stats .s{background:#2a2a4a;padding:4px 2px;border-radius:6px}
+.cat-card .stats .s .v{font-weight:700;font-size:12px}
+.cat-card .stats .s .l{color:#8888aa;font-size:9px}
+.bar{height:6px;background:#2a2a4a;border-radius:3px;overflow:hidden;margin-top:2px}
+.bar>div{height:100%}
+.tabs{display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex-shrink:0;padding:8px 14px;background:#2a2a4a;border:1px solid #3a3a6a;color:#a0a0c0;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap}
+.tabs button.active{background:#4a3a8a;color:#fff;border-color:#6a5aca}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;margin-right:4px;margin-top:2px}
+.pill.vaccine{background:#2a4a5a;color:#9bff9b}
+.pill.neuter{background:#4a2a5a;color:#d79bff}
+.pill.heat{background:#5a2a4a;color:#ff9b9b}
+.pill.pregnant{background:#5a4a2a;color:#ffd79b}
+.pill.nursing{background:#2a5a4a;color:#9bffe8}
+.pill.eternal{background:#5a1a1a;color:#ff6b6b;font-weight:700}
+.pill.sick{background:#5a2a2a;color:#ff6b6b}
+.pill.breed{background:#3a2a5a;color:#c9a0ff}
+.empty{text-align:center;color:#666;padding:40px 0;font-size:13px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#4a3a8a;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+input[type=text],textarea{width:100%;padding:12px;background:#2a2a4a;border:1px solid #3a3a6a;color:#fff;border-radius:8px;font-size:14px;margin-bottom:8px;-webkit-appearance:none}
+.chem-bar{height:8px;background:#2a2a4a;border-radius:4px;overflow:hidden;margin:8px 0}
+.chem-bar>div{height:100%;background:linear-gradient(90deg,#8a4a4a,#ffd700,#4a8a5a)}
+.roleplay-scene{background:#1a1a2e;border:2px solid #4a3a8a;border-radius:12px;padding:14px;margin-bottom:12px}
+.roleplay-scene .narr{color:#d0c8f0;font-style:italic;font-size:13px;line-height:1.6;margin-bottom:10px;white-space:pre-wrap}
+.warning-box{background:#3a1a1a;border:2px solid #8a3a3a;border-radius:10px;padding:12px;margin-bottom:10px;font-size:12px;color:#ff9b9b}
+</style>
 </head>
-
 <body>
-    <div id="app">
-        <div id="topbar">
-            <div class="row">
-                <span class="stat">Cat Empire v3.3 <span id="cheat-badge" class="cheat-badge"
-                        style="display:none">CHEAT</span></span>
-                <span class="stat">📅 <span id="date" class="val"></span></span>
-            </div>
-            <div class="row">
-                <span class="stat">💰 <span id="money" class="val">0</span></span>
-                <span class="stat">🍖 <span id="food" class="val">0</span></span>
-                <span class="stat">💧 <span id="water" class="val">0</span></span>
-                <span class="stat">💊 <span id="med" class="val">0</span></span>
-                <span class="stat">🐾 <span id="pop" class="val">0</span></span>
-            </div>
-        </div>
-        <div id="alert-banner"></div>
-        <div id="content">
-            <div id="log"></div>
-        </div>
+<div id="app">
+  <div id="topbar">
+    <div class="row">
+      <span class="stat">Cat Empire v4.0 <span id="cheat-badge" class="cheat-badge" style="display:none">CHEAT</span></span>
+      <span class="stat">📅 <span id="date" class="val"></span> <span id="season-icon"></span></span>
     </div>
-    <div id="navbar">
-        <button data-tab="cats" class="active"><span class="ic">🐈</span>Cats</button>
-        <button data-tab="actions"><span class="ic">🎮</span>Actions</button>
-        <button data-tab="shop"><span class="ic">🛒</span>Shop</button>
-        <button data-tab="time"><span class="ic">⏩</span>Time</button>
-        <button data-tab="menu"><span class="ic">⚙️</span>Menu</button>
+    <div class="row">
+      <span class="stat">💰 <span id="money" class="val">0</span></span>
+      <span class="stat">🍖 <span id="food" class="val">0</span></span>
+      <span class="stat">💧 <span id="water" class="val">0</span></span>
+      <span class="stat">💊 <span id="med" class="val">0</span></span>
+      <span class="stat">🐾 <span id="pop" class="val">0</span></span>
     </div>
-    <div class="overlay" id="overlay">
-        <div class="sheet" id="sheet"></div>
-    </div>
-    <div class="toast" id="toast"></div>
+  </div>
+  <div id="alert-banner"></div>
+  <div id="content"><div id="log"></div></div>
+</div>
+<div id="navbar">
+  <button data-tab="cats" class="active"><span class="ic">🐈</span>Cats</button>
+  <button data-tab="actions"><span class="ic">🎮</span>Actions</button>
+  <button data-tab="life"><span class="ic">💀</span>Life</button>
+  <button data-tab="time"><span class="ic">⏩</span>Time</button>
+  <button data-tab="menu"><span class="ic">⚙️</span>Menu</button>
+</div>
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
 
-    <script>
-        // ==================== STATE ====================
-        const SAVE_KEY = 'catempire_v3_save';
-        let S = null;
+<script>
+// ==================== STATE ====================
+const SAVE_KEY = 'catempire_v4_save';
+let S = null;
 
-        function newGame() {
-            const initial = [
-                ['Leo', 'Male', 'Domestic', 'Orange'], ['Chloe', 'Female', 'Domestic', 'Calico'],
-                ['Shadow', 'Male', 'Stray', 'Black'], ['Snow', 'Female', 'Stray', 'White'],
-                ['Amber', 'Female', 'Feral', 'Tortoiseshell'], ['Milo', 'Male', 'Stray', 'Tabby'],
-                ['Mist', 'Female', 'Stray', 'Gray'], ['Charlie', 'Male', 'Feral', 'Bicolor'],
-                ['Cream', 'Female', 'Stray', 'Cream'], ['Ash', 'Male', 'Stray', 'Smoke'],
-                ['Oliver', 'Male', 'Feral', 'Tuxedo'], ['Lily', 'Female', 'Stray', 'Lilac'],
-                ['Ginger', 'Male', 'Stray', 'Cinnamon'], ['Ruby', 'Female', 'Feral', 'Russet'],
-                ['Silver', 'Male', 'Stray', 'SilverTabby'], ['Hazel', 'Female', 'Stray', 'Amber']
-            ];
-            const state = {
-                weeks: 0, money: 1500, food: 40, water: 45, med: 5, prey: 18,
-                nextId: 1, autoCnt: 1,
-                cheatCoins: false,
-                showAllCats: true,
-                eq: { litterBoxes: 4, litterClean: 90, scratch: 2, nest: 2, toys: 2, groom: 2, formula: false },
-                cats: [], fallen: []
-            };
-            initial.forEach((c, i) => {
-                state.cats.push(makeCat(state.nextId++, c[0], c[1], c[2], c[3], 52, i));
-            });
-            return state;
-        }
+const ALL_COLORS = ['Orange','Calico','Black','White','Tortoiseshell','Tabby','Gray','Bicolor','Cream','Smoke','Tuxedo','Lilac','Cinnamon','Russet','SilverTabby','Amber','Chocolate','Blue','Fawn','Red','Lynx','Marble','Pointed','Van'];
+const ALL_BREEDS = ['Mixed','Persian','Siamese','MaineCoon','Bengal','Ragdoll','Sphynx','British'];
+const DISEASES = {
+  flu:{name:'Flu Kucing', contagious:true, severity:1, healWeeks:3, healthDrain:4, cure:40},
+  parasite:{name:'Parasit', contagious:true, severity:2, healWeeks:4, healthDrain:5, cure:60},
+  fip:{name:'FIP', contagious:false, severity:3, healWeeks:8, healthDrain:8, cure:120},
+  panleukopenia:{name:'Panleukopenia', contagious:true, severity:3, healWeeks:6, healthDrain:9, cure:100},
+  injury:{name:'Luka', contagious:false, severity:1, healWeeks:2, healthDrain:2, cure:30},
+};
+const SEASONS = ['Spring','Summer','Autumn','Winter'];
+const SEASON_ICON = {Spring:'🌸', Summer:'☀️', Autumn:'🍂', Winter:'❄️'};
+const WEATHERS = ['Clear','Rain','Storm','Cloudy'];
 
-        function makeCat(id, name, sex, origin, color, ageWeeks, seed) {
-            const g = genotypeForColor(sex, color);
-            const cat = {
-                id, name, sex, origin, color, ageWeeks,
-                genotype: g, temperament: initialTemperament(origin, seed),
-                neutered: false, eternal: false,
-                mother: 'Unknown', father: 'Unknown',
-                hunger: 80, thirst: 85, energy: 80, health: 95, stress: 20, trust: 50,
-                clean: 85, bladder: 20, hunt: 30, litter: 0,
-                vaccinated: false, weeksCheckup: 0,
-                inHeat: false, pregnant: false, gestation: 0, mateId: -1, mateName: '',
-                nursing: false, nursingLeft: 0,
-                behavior: 'Sleeping'
-            };
-            initStats(cat);
-            return cat;
-        }
-        function initStats(c) {
-            if (c.origin === 'Domestic') { c.trust = 78; c.stress = 15; c.hunt = 30; c.clean = 90; }
-            else if (c.origin === 'Stray') { c.trust = 45; c.stress = 35; c.hunt = 55; c.clean = 55; }
-            else { c.trust = 15; c.stress = 60; c.hunt = 75; c.clean = 45; }
-            if (c.temperament.primary === 'Hunter' || c.temperament.secondary === 'Hunter') c.hunt = Math.min(100, c.hunt + 15);
-            if (c.temperament.primary === 'Affectionate') c.trust = Math.min(maxTrustCap(c), c.trust + 10);
-            if (c.temperament.primary === 'Shy') c.stress = Math.min(100, c.stress + 10);
-            if (c.ageWeeks >= 12) c.litter = (c.origin === 'Feral') ? 45 : 80;
-        }
-        function maxTrustCap(c) { return (c.origin === 'Feral' && c.ageWeeks > 16) ? 55 : 100; }
-        function isOwned(c) { return c.origin === 'Domestic'; }
-        function isKitten(c) { return c.ageWeeks < 26; }
-        function isNeonatal(c) { return c.ageWeeks < 3; }
-        function isSenior(c) { return c.ageWeeks >= 520; }
+function newGame() {
+  const initial = [
+    ['Leo','Male','Domestic','Orange','British'],
+    ['Chloe','Female','Domestic','Calico','Persian'],
+    ['Shadow','Male','Stray','Black','Mixed'],
+    ['Snow','Female','Stray','White','Persian'],
+    ['Amber','Female','Feral','Tortoiseshell','Mixed'],
+    ['Milo','Male','Stray','Tabby','MaineCoon'],
+    ['Mist','Female','Stray','Gray','British'],
+    ['Charlie','Male','Feral','Bicolor','Mixed'],
+    ['Cream','Female','Stray','Cream','Ragdoll'],
+    ['Ash','Male','Stray','Smoke','Mixed'],
+    ['Oliver','Male','Feral','Tuxedo','Mixed'],
+    ['Lily','Female','Stray','Lilac','Siamese'],
+    ['Ginger','Male','Stray','Cinnamon','Mixed'],
+    ['Ruby','Female','Feral','Russet','Bengal'],
+    ['Silver','Male','Stray','SilverTabby','Bengal'],
+    ['Hazel','Female','Stray','Amber','Mixed']
+  ];
+  const state = {
+    weeks:0, money:1500, food:40, water:45, med:5, prey:18,
+    nextId:1, autoCnt:1,
+    cheatCoins:false, showAllCats:true,
+    weather:'Clear',
+    stats:{births:0,adopted:0,rescued:0,duelWins:0,huntWins:0,vaccinated:0,cured:0,revived:0,legacies:0,friendships:0,rivalries:0,deaths:0,euthanized:0,neglect:0,accidents:0,killedByUser:0,killedByCat:0},
+    eq:{litterBoxes:4, litterClean:90, scratch:2, nest:2, toys:2, groom:2, formula:false},
+    cats:[], fallen:[]
+  };
+  initial.forEach((c,i)=>{
+    state.cats.push(makeCat(state.nextId++, c[0], c[1], c[2], c[3], 52, i, c[4]));
+  });
+  return state;
+}
 
-        // ==================== GENETIKA ====================
-        function genotypeForColor(sex, color) {
-            const g = { x1: 'o', x2: 'o', hasXXY: false, agouti: true, diluted: false, whiteSpotting: false, dominantWhite: false, smoke: false, usePreset: true, presetColor: color };
-            switch (color) {
-                case 'Orange': g.x1 = 'O'; g.x2 = (sex === 'Female') ? 'O' : ' '; g.agouti = true; break;
-                case 'Calico': g.x1 = 'O'; g.x2 = 'o'; g.whiteSpotting = true; g.agouti = false; if (sex === 'Male') g.hasXXY = true; break;
-                case 'Tortoiseshell': g.x1 = 'O'; g.x2 = 'o'; g.agouti = false; if (sex === 'Male') g.hasXXY = true; break;
-                case 'Cream': case 'Amber': g.x1 = 'O'; g.x2 = (sex === 'Female') ? 'O' : ' '; g.agouti = false; g.diluted = true; break;
-                case 'Gray': case 'Lilac': g.x1 = 'o'; g.x2 = (sex === 'Female') ? 'o' : ' '; g.agouti = false; g.diluted = true; break;
-                case 'Tabby': case 'SilverTabby': case 'Cinnamon': case 'Russet': g.x1 = 'o'; g.x2 = (sex === 'Female') ? 'o' : ' '; g.agouti = true; break;
-                case 'Bicolor': case 'Tuxedo': g.x1 = 'o'; g.x2 = (sex === 'Female') ? 'o' : ' '; g.agouti = Math.random() < .5; g.whiteSpotting = true; break;
-                case 'Smoke': g.x1 = 'o'; g.x2 = (sex === 'Female') ? 'o' : ' '; g.agouti = false; g.smoke = true; break;
-                case 'Black': g.x1 = 'o'; g.x2 = (sex === 'Female') ? 'o' : ' '; g.agouti = false; break;
-                case 'White': g.dominantWhite = true; g.x1 = 'o'; g.x2 = (sex === 'Female') ? 'o' : ' '; g.agouti = false; break;
-            }
-            return g;
-        }
-        function phenotypeFromGenotype(sex, g) {
-            if (g.usePreset) return g.presetColor;
-            if (g.dominantWhite) return 'White';
-            if (sex === 'Male' && !g.hasXXY) {
-                if (g.x1 === 'O') return g.diluted ? 'Cream' : 'Orange';
-                if (g.diluted) return g.whiteSpotting ? 'Bicolor' : (g.agouti ? 'Tabby' : 'Gray');
-                if (g.smoke) return 'Smoke';
-                if (g.whiteSpotting) return 'Tuxedo';
-                return g.agouti ? 'Tabby' : 'Black';
-            }
-            const hasO = (g.x1 === 'O') || (g.x2 === 'O');
-            const hasN = (g.x1 === 'o') || (g.x2 === 'o');
-            if (hasO && hasN) return g.whiteSpotting ? 'Calico' : 'Tortoiseshell';
-            if (hasO && !hasN) return g.diluted ? 'Cream' : 'Orange';
-            if (g.diluted) return g.whiteSpotting ? 'Bicolor' : (g.agouti ? 'Tabby' : 'Gray');
-            if (g.smoke) return 'Smoke';
-            if (g.whiteSpotting) return 'Tuxedo';
-            return g.agouti ? 'Tabby' : 'Black';
-        }
-        function inheritGenotype(sex, sire, dam) {
-            const half = () => Math.random() < .5;
-            const child = { usePreset: false, x1: 'o', x2: ' ', hasXXY: false, agouti: false, diluted: false, whiteSpotting: false, dominantWhite: false, smoke: false };
-            const damX = half() ? dam.x1 : dam.x2;
-            if (sex === 'Female') { child.x1 = damX; child.x2 = sire.x1; }
-            else { child.x1 = damX; if (Math.random() < .003 && dam.x1 !== dam.x2) { child.hasXXY = true; child.x2 = (dam.x1 === damX) ? dam.x2 : dam.x1; } }
-            child.agouti = (sire.agouti && half()) || (dam.agouti && half());
-            child.diluted = sire.diluted && dam.diluted;
-            child.whiteSpotting = (sire.whiteSpotting && half()) || (dam.whiteSpotting && half());
-            child.smoke = (sire.smoke && half()) || (dam.smoke && half());
-            child.dominantWhite = (sire.dominantWhite && half()) || (dam.dominantWhite && half());
-            return child;
-        }
-        function initialTemperament(origin, seed) {
-            const r = { primary: 'Affectionate', secondary: 'Active' };
-            if (origin === 'Feral') { r.primary = (seed % 2 === 0) ? 'Shy' : 'Hunter'; r.secondary = 'Active'; }
-            else if (origin === 'Domestic') { r.primary = (seed % 2 === 0) ? 'Affectionate' : 'Active'; r.secondary = 'Hunter'; }
-            else { const t = ['Shy', 'Active', 'Affectionate', 'Hunter']; r.primary = t[seed % 4]; r.secondary = t[Math.floor(Math.random() * 4)]; }
-            if (r.secondary === r.primary) r.secondary = 'Active';
-            return r;
-        }
-        function inheritTemperament(sire, dam, stressed) {
-            const pool = [sire.primary, sire.secondary, dam.primary, dam.secondary];
-            const r = { primary: pool[Math.floor(Math.random() * 4)], secondary: pool[Math.floor(Math.random() * 4)] };
-            if (Math.random() < 0.2) r.primary = ['Shy', 'Active', 'Affectionate', 'Hunter'][Math.floor(Math.random() * 4)];
-            if (stressed && Math.random() < 0.35) r.primary = 'Shy';
-            if (r.secondary === r.primary) r.secondary = 'Affectionate';
-            return r;
-        }
+function makeCat(id, name, sex, origin, color, ageWeeks, seed, breed) {
+  if (!breed) breed = 'Mixed';
+  const g = genotypeForColor(sex, color);
+  const cat = {
+    id, name, sex, origin, color, ageWeeks, breed,
+    genotype: g, temperament: initialTemperament(origin, seed),
+    neutered:false, eternal:false,
+    mother:'Unknown', father:'Unknown',
+    motherId:-1, fatherId:-1,
+    hunger:80, thirst:85, energy:80, health:95, stress:20, trust:50,
+    clean:85, bladder:20, hunt:30, litter:0,
+    vaccinated:false, weeksCheckup:0,
+    inHeat:false, pregnant:false, gestation:0, mateId:-1, mateName:'',
+    nursing:false, nursingLeft:0,
+    behavior:'Sleeping',
+    disease:null, diseaseWeeks:0,
+    statLifetimeWeeks:ageWeeks,
+    statHuntWins:0, statHuntTotal:0,
+    statDuelWins:0, statDuelTotal:0,
+    statKittens:0, statCared:0, statSickCount:0,
+    friends:[], rivals:[],
+    diary:[],
+    legacyBonus:{},
+    // v4.0: roleplay states
+    hasKittens:false,  // induk yang sedang punya anak
+    bondWithOwner:0,   // ikatan emosional dengan pemain (0-100)
+    trauma:0,          // trauma (0-100)
+    trustInOwner:50,   // trust spesifik ke pemain
+  };
+  initStats(cat);
+  applyBreedBonus(cat);
+  return cat;
+}
+function initStats(c) {
+  if (c.origin==='Domestic'){c.trust=78;c.stress=15;c.hunt=30;c.clean=90;c.bondWithOwner=60;}
+  else if (c.origin==='Stray'){c.trust=45;c.stress=35;c.hunt=55;c.clean=55;c.bondWithOwner=20;}
+  else {c.trust=15;c.stress=60;c.hunt=75;c.clean=45;c.bondWithOwner=5;c.trauma=30;}
+  if (c.temperament.primary==='Hunter'||c.temperament.secondary==='Hunter') c.hunt=Math.min(100,c.hunt+15);
+  if (c.temperament.primary==='Affectionate') {c.trust=Math.min(maxTrustCap(c),c.trust+10);c.bondWithOwner=Math.min(100,c.bondWithOwner+15);}
+  if (c.temperament.primary==='Shy') {c.stress=Math.min(100,c.stress+10);c.trauma=Math.min(100,c.trauma+10);}
+  if (c.ageWeeks>=12) c.litter=(c.origin==='Feral')?45:80;
+}
+const BREEDS = {
+  Mixed:{name:'Mixed', bonus:{}},
+  Persian:{name:'Persian', bonus:{clean:10, stress:-5}},
+  Siamese:{name:'Siamese', bonus:{hunt:10, trust:5}},
+  MaineCoon:{name:'Maine Coon', bonus:{hunt:15, health:5}},
+  Bengal:{name:'Bengal', bonus:{hunt:20, energy:-10}},
+  Ragdoll:{name:'Ragdoll', bonus:{trust:15, stress:-10}},
+  Sphynx:{name:'Sphynx', bonus:{clean:-20, trust:10}},
+  British:{name:'British', bonus:{health:10, hunt:-5}},
+};
+function applyBreedBonus(cat){
+  const b = BREEDS[cat.breed]?.bonus||{};
+  if (b.hunt) cat.hunt=Math.max(0,Math.min(100,cat.hunt+b.hunt));
+  if (b.trust) cat.trust=Math.max(0,Math.min(maxTrustCap(cat),cat.trust+b.trust));
+  if (b.stress) cat.stress=Math.max(0,Math.min(100,cat.stress+b.stress));
+  if (b.clean) cat.clean=Math.max(0,Math.min(100,cat.clean+b.clean));
+  if (b.health) cat.health=Math.max(0,Math.min(100,cat.health+b.health));
+  if (b.energy) cat.energy=Math.max(0,Math.min(100,cat.energy+b.energy));
+}
+function maxTrustCap(c){return (c.origin==='Feral'&&c.ageWeeks>16)?55:100;}
+function isOwned(c){return c.origin==='Domestic';}
+function isKitten(c){return c.ageWeeks<26;}
+function isNeonatal(c){return c.ageWeeks<3;}
+function isSenior(c){return c.ageWeeks>=520;}
 
-        // ==================== HELPERS ====================
-        function fmtDate(weeks) {
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            const y = 2023 + Math.floor(weeks / 48);
-            const rem = weeks % 48;
-            return `${months[Math.floor(rem / 4)]} ${y}`;
-        }
-        function sexStr(s) { return s === 'Male' ? 'Jantan' : 'Betina'; }
-        function originStr(o) { return o === 'Domestic' ? 'Milikmu' : o === 'Stray' ? 'Stray' : 'Liar'; }
-        function colorStr(c) { return c.replace(/([A-Z])/g, ' $1').trim(); }
-        function tempStr(t) { return { Shy: 'Pemalu', Active: 'Aktif', Affectionate: 'Manja', Hunter: 'Pemburu' }[t]; }
-        function behaviorStr(b) {
-            return {
-                Sleeping: 'Tidur', Grooming: 'Grooming', Kneading: 'Kneading', Scratching: 'Menggaruk',
-                PurringComfort: 'Mendengkur nyaman', PurringDistress: 'Mendengkur stres',
-                PlayingKitten: 'Bermain', Nursing: 'Menyusui', HeatRestless: 'Gelisah birahi',
-                UsingLitterBox: 'Buang air', DirtyNeedsBath: 'Bulu kotor'
-            }[b];
-        }
-        function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+function genotypeForColor(sex, color) {
+  const g = {x1:'o',x2:'o',hasXXY:false,agouti:true,diluted:false,whiteSpotting:false,dominantWhite:false,smoke:false,usePreset:true,presetColor:color};
+  switch(color) {
+    case 'Orange': case 'Red': g.x1='O'; g.x2=(sex==='Female')?'O':' '; g.agouti=true; break;
+    case 'Calico': g.x1='O'; g.x2='o'; g.whiteSpotting=true; g.agouti=false; if(sex==='Male') g.hasXXY=true; break;
+    case 'Tortoiseshell': g.x1='O'; g.x2='o'; g.agouti=false; if(sex==='Male') g.hasXXY=true; break;
+    case 'Cream': case 'Amber': case 'Fawn': g.x1='O'; g.x2=(sex==='Female')?'O':' '; g.agouti=false; g.diluted=true; break;
+    case 'Gray': case 'Lilac': case 'Blue': case 'Chocolate': g.x1='o'; g.x2=(sex==='Female')?'o':' '; g.agouti=false; g.diluted=true; break;
+    case 'Tabby': case 'SilverTabby': case 'Cinnamon': case 'Russet': case 'Marble': case 'Lynx': g.x1='o'; g.x2=(sex==='Female')?'o':' '; g.agouti=true; break;
+    case 'Bicolor': case 'Tuxedo': case 'Van': g.x1='o'; g.x2=(sex==='Female')?'o':' '; g.agouti=Math.random()<.5; g.whiteSpotting=true; break;
+    case 'Smoke': case 'Pointed': g.x1='o'; g.x2=(sex==='Female')?'o':' '; g.agouti=false; g.smoke=true; break;
+    case 'Black': g.x1='o'; g.x2=(sex==='Female')?'o':' '; g.agouti=false; break;
+    case 'White': g.dominantWhite=true; g.x1='o'; g.x2=(sex==='Female')?'o':' '; g.agouti=false; break;
+  }
+  return g;
+}
+function phenotypeFromGenotype(sex, g) {
+  if (g.usePreset) return g.presetColor;
+  if (g.dominantWhite) return 'White';
+  if (sex==='Male'&&!g.hasXXY) {
+    if (g.x1==='O') return g.diluted?'Cream':'Orange';
+    if (g.diluted) return g.whiteSpotting?'Bicolor':(g.agouti?'Tabby':'Gray');
+    if (g.smoke) return 'Smoke';
+    if (g.whiteSpotting) return 'Tuxedo';
+    return g.agouti?'Tabby':'Black';
+  }
+  const hasO = (g.x1==='O')||(g.x2==='O');
+  const hasN = (g.x1==='o')||(g.x2==='o');
+  if (hasO&&hasN) return g.whiteSpotting?'Calico':'Tortoiseshell';
+  if (hasO&&!hasN) return g.diluted?'Cream':'Orange';
+  if (g.diluted) return g.whiteSpotting?'Bicolor':(g.agouti?'Tabby':'Gray');
+  if (g.smoke) return 'Smoke';
+  if (g.whiteSpotting) return 'Tuxedo';
+  return g.agouti?'Tabby':'Black';
+}
+function inheritGenotype(sex, sire, dam) {
+  const half=()=>Math.random()<.5;
+  const child={usePreset:false,x1:'o',x2:' ',hasXXY:false,agouti:false,diluted:false,whiteSpotting:false,dominantWhite:false,smoke:false};
+  const damX = half()?dam.x1:dam.x2;
+  if (sex==='Female'){child.x1=damX;child.x2=sire.x1;}
+  else {child.x1=damX; if(Math.random()<.003&&dam.x1!==dam.x2){child.hasXXY=true;child.x2=(dam.x1===damX)?dam.x2:dam.x1;}}
+  child.agouti=(sire.agouti&&half())||(dam.agouti&&half());
+  child.diluted=sire.diluted&&dam.diluted;
+  child.whiteSpotting=(sire.whiteSpotting&&half())||(dam.whiteSpotting&&half());
+  child.smoke=(sire.smoke&&half())||(dam.smoke&&half());
+  child.dominantWhite=(sire.dominantWhite&&half())||(dam.dominantWhite&&half());
+  return child;
+}
+function initialTemperament(origin, seed) {
+  const r = {primary:'Affectionate', secondary:'Active'};
+  if (origin==='Feral') {r.primary=(seed%2===0)?'Shy':'Hunter';r.secondary='Active';}
+  else if (origin==='Domestic') {r.primary=(seed%2===0)?'Affectionate':'Active';r.secondary='Hunter';}
+  else {const t=['Shy','Active','Affectionate','Hunter'];r.primary=t[seed%4];r.secondary=t[Math.floor(Math.random()*4)];}
+  if (r.secondary===r.primary) r.secondary='Active';
+  return r;
+}
+function inheritTemperament(sire, dam, stressed) {
+  const pool=[sire.primary,sire.secondary,dam.primary,dam.secondary];
+  const r={primary:pool[Math.floor(Math.random()*4)],secondary:pool[Math.floor(Math.random()*4)]};
+  if (Math.random()<0.2) r.primary=['Shy','Active','Affectionate','Hunter'][Math.floor(Math.random()*4)];
+  if (stressed&&Math.random()<0.35) r.primary='Shy';
+  if (r.secondary===r.primary) r.secondary='Affectionate';
+  return r;
+}
+function inheritBreed(sireBreed, damBreed){
+  const r=Math.random();
+  if (sireBreed===damBreed) return sireBreed;
+  if (r<0.4) return sireBreed;
+  if (r<0.8) return damBreed;
+  return 'Mixed';
+}
 
-        function adoptionValue(c) {
-            if (c.health < 45) return 0;
-            let val = isKitten(c) ? 130 : 95;
-            val += c.trust * 2;
-            val += c.litter;
-            if (['Calico', 'Tortoiseshell', 'White', 'Orange', 'Smoke'].includes(c.color)) val += 25;
-            if (c.temperament.primary === 'Affectionate') val += 25;
-            if (c.vaccinated) val += 45;
-            if (c.neutered) val += 40;
-            if (c.clean >= 70) val += 15;
-            val -= Math.floor(c.stress / 2);
-            return Math.max(20, val);
-        }
+function fmtDate(weeks) {
+  const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const y = 2023 + Math.floor(weeks/48);
+  const rem = weeks%48;
+  return `${months[Math.floor(rem/4)]} ${y}`;
+}
+function currentSeason(){return SEASONS[Math.floor((S.weeks%48)/12)];}
+function seasonIcon(){return SEASON_ICON[currentSeason()];}
+function sexStr(s){return s==='Male'?'Jantan':'Betina';}
+function originStr(o){return o==='Domestic'?'Milikmu':o==='Stray'?'Stray':'Liar';}
+function colorStr(c){return c.replace(/([A-Z])/g,' $1').trim();}
+function breedStr(b){return BREEDS[b]?.name||b;}
+function tempStr(t){return {Shy:'Pemalu',Active:'Aktif',Affectionate:'Manja',Hunter:'Pemburu'}[t];}
+function behaviorStr(b){return {Sleeping:'Tidur',Grooming:'Grooming',Kneading:'Kneading',Scratching:'Menggaruk',PurringComfort:'Mendengkur',PurringDistress:'Stres',PlayingKitten:'Bermain',Nursing:'Menyusui',HeatRestless:'Gelisah birahi',UsingLitterBox:'Buang air',DirtyNeedsBath:'Perlu mandi'}[b]||b;}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 
-        // ==================== UI ====================
-        function $(id) { return document.getElementById(id); }
-        function log(msg, cls = '') {
-            const div = document.createElement('div');
-            if (cls) div.className = cls;
-            div.textContent = msg;
-            const logEl = $('log');
-            logEl.appendChild(div);
-            const content = $('content');
-            if (content) content.scrollTop = content.scrollHeight;
-        }
-        function toast(msg) {
-            const t = $('toast');
-            t.textContent = msg;
-            t.classList.add('show');
-            clearTimeout(t._t);
-            t._t = setTimeout(() => t.classList.remove('show'), 2000);
-        }
-        function updateTopbar() {
-            $('date').textContent = fmtDate(S.weeks);
-            $('money').textContent = S.cheatCoins ? '∞' : S.money;
-            $('food').textContent = S.food;
-            $('water').textContent = S.water;
-            $('med').textContent = S.med;
-            $('pop').textContent = S.cats.length;
-            $('cheat-badge').style.display = S.cheatCoins ? 'inline-block' : 'none';
-            updateAlertBanner();
-        }
-        function updateAlertBanner() {
-            const alerts = [];
-            if (S.eq.litterClean < 40) alerts.push(`Litter Box kotor (${S.eq.litterClean}%)`);
-            const sick = S.cats.filter(c => isOwned(c) && c.health < 45);
-            if (sick.length) alerts.push(`${sick.length} kucing sakit`);
-            const hungry = S.cats.filter(c => isOwned(c) && (c.hunger < 40 || c.thirst < 40));
-            if (hungry.length) alerts.push(`${hungry.length} kucing lapar/haus`);
-            const pregnant = S.cats.filter(c => isOwned(c) && c.pregnant);
-            if (pregnant.length) alerts.push(`${pregnant.length} kucing hamil`);
-            const banner = $('alert-banner');
-            if (alerts.length) {
-                banner.innerHTML = `⚠️ <b>Perhatian:</b> ${alerts.join(' · ')}`;
-                banner.classList.add('show');
-            } else {
-                banner.classList.remove('show');
-            }
-        }
-        function saveGame() {
-            try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; }
-            catch (e) { return false; }
-        }
-        function loadGame() {
-            try {
-                const s = localStorage.getItem(SAVE_KEY);
-                if (!s) return false;
-                S = JSON.parse(s);
-                if (typeof S.prey !== 'number') S.prey = 18;
-                if (typeof S.showAllCats !== 'boolean') S.showAllCats = true;
-                return true;
-            } catch (e) { return false; }
-        }
+// ==================== UI ====================
+function $(id){return document.getElementById(id);}
+function log(msg, cls='') {
+  const div = document.createElement('div');
+  if (cls) div.className = cls;
+  div.textContent = msg;
+  const logEl = $('log');
+  if (logEl) { logEl.appendChild(div); const c=$('content'); if (c) c.scrollTop = c.scrollHeight; }
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+function updateTopbar() {
+  $('date').textContent = fmtDate(S.weeks);
+  $('season-icon').textContent = seasonIcon();
+  $('money').textContent = S.cheatCoins?'∞':S.money;
+  $('food').textContent = S.food;
+  $('water').textContent = S.water;
+  $('med').textContent = S.med;
+  $('pop').textContent = S.cats.length;
+  $('cheat-badge').style.display = S.cheatCoins?'inline-block':'none';
+  updateAlertBanner();
+}
+function updateAlertBanner() {
+  const alerts = [];
+  if (S.eq.litterClean < 40) alerts.push(`Litter Box kotor (${S.eq.litterClean}%)`);
+  const sick = S.cats.filter(c => isOwned(c) && c.disease);
+  if (sick.length) alerts.push(`${sick.length} kucing sakit`);
+  const low = S.cats.filter(c => isOwned(c) && (c.health < 45 || c.hunger < 40 || c.thirst < 40));
+  if (low.length) alerts.push(`${low.length} kucing lemah`);
+  const banner = $('alert-banner');
+  if (alerts.length) { banner.innerHTML = `⚠️ <b>Perhatian:</b> ${alerts.join(' · ')}`; banner.classList.add('show'); }
+  else banner.classList.remove('show');
+}
+function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch(e) { return false; } }
+function loadGame() {
+  try {
+    const s = localStorage.getItem(SAVE_KEY); if (!s) return false;
+    S = JSON.parse(s);
+    if (!S.stats) S.stats = {births:0,adopted:0,rescued:0,duelWins:0,huntWins:0,vaccinated:0,cured:0,revived:0,legacies:0,friendships:0,rivalries:0,deaths:0,euthanized:0,neglect:0,accidents:0,killedByUser:0,killedByCat:0};
+    if (!S.stats.killedByUser) S.stats.killedByUser = 0;
+    if (!S.stats.killedByCat) S.stats.killedByCat = 0;
+    if (!S.stats.euthanized) S.stats.euthanized = 0;
+    if (!S.stats.neglect) S.stats.neglect = 0;
+    if (!S.stats.accidents) S.stats.accidents = 0;
+    S.cats.forEach(c=>{
+      if (typeof c.bondWithOwner === 'undefined') c.bondWithOwner = 30;
+      if (typeof c.trauma === 'undefined') c.trauma = 0;
+      if (typeof c.trustInOwner === 'undefined') c.trustInOwner = 50;
+      if (typeof c.hasKittens === 'undefined') c.hasKittens = false;
+      if (!c.diary) c.diary = [];
+    });
+    return true;
+  } catch(e) { return false; }
+}
 
-        // ==================== SHEET ====================
-        function showSheet(html) {
-            $('sheet').innerHTML = html;
-            $('overlay').classList.add('show');
-            $('sheet').querySelectorAll('button.close').forEach(b => b.onclick = closeSheet);
-        }
-        function closeSheet() { $('overlay').classList.remove('show'); }
+// ==================== SHEET ====================
+function showSheet(html) {
+  $('sheet').innerHTML = html;
+  $('overlay').classList.add('show');
+  $('sheet').querySelectorAll('button.close').forEach(b=>b.onclick=closeSheet);
+}
+function closeSheet(){ $('overlay').classList.remove('show'); }
 
-        // ==================== TABS ====================
-        function openTab(tab) {
-            document.querySelectorAll('#navbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-            const content = $('content');
-            content.innerHTML = '';
-            const logEl = document.createElement('div');
-            logEl.id = 'log';
-            content.appendChild(logEl);
-            if (tab === 'cats') renderCats();
-            else if (tab === 'actions') renderActions();
-            else if (tab === 'shop') renderShop();
-            else if (tab === 'time') renderTime();
-            else if (tab === 'menu') renderMenu();
-        }
+// ==================== TABS ====================
+function openTab(tab) {
+  document.querySelectorAll('#navbar button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  const content = $('content'); content.innerHTML = '';
+  const logEl = document.createElement('div'); logEl.id = 'log'; content.appendChild(logEl);
+  if (tab==='cats') renderCats();
+  else if (tab==='actions') renderActions();
+  else if (tab==='life') renderLife();
+  else if (tab==='time') renderTime();
+  else if (tab==='menu') renderMenu();
+}
 
-        // ==================== RENDER CATS ====================
-        function renderCats() {
-            const content = $('content');
-            const logEl = $('log');
-            if (logEl) logEl.style.display = 'none';
-            if (S.cats.length === 0) {
-                const empty = document.createElement('div');
-                empty.className = 'empty';
-                empty.textContent = 'Belum ada kucing.';
-                content.appendChild(empty);
-                return;
-            }
-            const limit = S.showAllCats ? S.cats.length : Math.min(6, S.cats.length);
-            let html = S.cats.slice(0, limit).map(c => catCardHtml(c)).join('');
-            if (!S.showAllCats && S.cats.length > limit) {
-                html += `<div class="empty">... +${S.cats.length - limit} kucing lagi<br>Menu → Mode Tampilan → Semua</div>`;
-            }
-            const wrap = document.createElement('div');
-            wrap.innerHTML = html;
-            content.appendChild(wrap);
-            wrap.querySelectorAll('.cat-card').forEach(el => {
-                el.onclick = () => showCatDetail(+el.dataset.id);
-            });
-        }
-        function catCardHtml(c) {
-            const pills = [];
-            if (c.vaccinated) pills.push('<span class="pill vaccine">Vaksin</span>');
-            if (c.neutered) pills.push('<span class="pill neuter">Steril</span>');
-            if (c.eternal) pills.push('<span class="pill eternal">ETERNAL</span>');
-            if (c.inHeat) pills.push('<span class="pill heat">Birahi</span>');
-            if (c.pregnant) pills.push('<span class="pill pregnant">Hamil ' + c.gestation + '/9</span>');
-            if (c.nursing) pills.push('<span class="pill nursing">Menyusui</span>');
-            return `
+// ==================== RENDER CATS ====================
+function renderCats() {
+  const content = $('content'); const logEl = $('log');
+  if (logEl) logEl.style.display = 'none';
+  if (S.cats.length === 0) { const e = document.createElement('div'); e.className='empty'; e.textContent='Belum ada kucing.'; content.appendChild(e); return; }
+  const limit = S.showAllCats ? S.cats.length : Math.min(6, S.cats.length);
+  let html = S.cats.slice(0, limit).map(c => catCardHtml(c)).join('');
+  if (!S.showAllCats && S.cats.length > limit) html += `<div class="empty">... +${S.cats.length-limit} kucing lagi</div>`;
+  const wrap = document.createElement('div'); wrap.innerHTML = html; content.appendChild(wrap);
+  wrap.querySelectorAll('.cat-card').forEach(el=>{el.onclick = ()=>showCatDetail(+el.dataset.id);});
+}
+function catCardHtml(c) {
+  const pills = [];
+  if (c.vaccinated) pills.push('<span class="pill vaccine">Vaksin</span>');
+  if (c.neutered) pills.push('<span class="pill neuter">Steril</span>');
+  if (c.eternal) pills.push('<span class="pill eternal">ETERNAL</span>');
+  if (c.inHeat) pills.push('<span class="pill heat">Birahi</span>');
+  if (c.pregnant) pills.push('<span class="pill pregnant">Hamil '+c.gestation+'/9</span>');
+  if (c.nursing) pills.push('<span class="pill nursing">Menyusui</span>');
+  if (c.disease) pills.push('<span class="pill sick">'+DISEASES[c.disease].name+'</span>');
+  if (c.breed!=='Mixed') pills.push('<span class="pill breed">'+breedStr(c.breed)+'</span>');
+  return `
   <div class="cat-card" data-id="${c.id}">
     <div class="name">${escapeHtml(c.name)} <span style="font-size:11px;color:#a0a0c0;font-weight:400">#${c.id} · ${sexStr(c.sex)} · ${originStr(c.origin)}</span></div>
     <div class="meta">${colorStr(c.color)} · ${tempStr(c.temperament.primary)} · ${c.ageWeeks} mgg ${pills.join('')}</div>
@@ -838,84 +415,700 @@
       <div class="s"><div class="v">${c.thirst}</div><div class="l">Minum</div></div>
       <div class="s"><div class="v">${c.health}</div><div class="l">Sehat</div></div>
       <div class="s"><div class="v">${c.stress}</div><div class="l">Stres</div></div>
-      <div class="s"><div class="v">${c.clean}</div><div class="l">Bersih</div></div>
+      <div class="s"><div class="v">${c.bondWithOwner||0}</div><div class="l">Bond</div></div>
     </div>
-    <div class="bar"><div class="fill ${c.health > 70 ? '' : c.health > 40 ? 'mid' : 'low'}" style="width:${c.health}%"></div></div>
+    <div class="bar"><div style="width:${c.health}%;background:${c.health>70?'#4a8a5a':c.health>40?'#8a7a4a':'#8a4a4a'}"></div></div>
   </div>`;
-        }
-        function showCatDetail(id) {
-            const c = S.cats.find(x => x.id === id);
-            if (!c) return;
-            const pills = [];
-            if (c.vaccinated) pills.push('Vaksin');
-            if (c.neutered) pills.push('Steril');
-            if (c.eternal) pills.push('ETERNAL');
-            if (c.inHeat) pills.push('Birahi');
-            if (c.pregnant) pills.push(`Hamil ${c.gestation}/9`);
-            if (c.nursing) pills.push('Menyusui');
-
-            let html = `<h2>${escapeHtml(c.name)} <button class="close">✕</button></h2>`;
-            html += `<div class="cat-card" style="cursor:default">
-    <div class="name">#${c.id} · ${sexStr(c.sex)} · ${originStr(c.origin)}</div>
+}
+function showCatDetail(id) {
+  const c = S.cats.find(x=>x.id===id); if (!c) return;
+  const pills = [];
+  if (c.vaccinated) pills.push('Vaksin');
+  if (c.neutered) pills.push('Steril');
+  if (c.eternal) pills.push('ETERNAL');
+  if (c.inHeat) pills.push('Birahi');
+  if (c.pregnant) pills.push(`Hamil ${c.gestation}/9`);
+  if (c.nursing) pills.push('Menyusui');
+  if (c.disease) pills.push(DISEASES[c.disease].name);
+  let html = `<h2>${escapeHtml(c.name)} <button class="close">✕</button></h2>`;
+  html += `<div class="cat-card" style="cursor:default">
+    <div class="name">#${c.id} · ${sexStr(c.sex)} · ${originStr(c.origin)} · ${breedStr(c.breed)}</div>
     <div class="meta">${colorStr(c.color)} · ${tempStr(c.temperament.primary)}/${tempStr(c.temperament.secondary)} · ${c.ageWeeks} mgg</div>
-    ${pills.length ? '<div class="meta">' + pills.join(' · ') + '</div>' : ''}
+    ${pills.length ? '<div class="meta">'+pills.join(' · ')+'</div>' : ''}
     <div class="meta">Induk: ${escapeHtml(c.mother)} · Ayah: ${escapeHtml(c.father)}</div>
     <div class="stats">
       <div class="s"><div class="v">${c.hunger}</div><div class="l">Makan</div></div>
       <div class="s"><div class="v">${c.thirst}</div><div class="l">Minum</div></div>
-      <div class="s"><div class="v">${c.energy}</div><div class="l">Energi</div></div>
       <div class="s"><div class="v">${c.health}</div><div class="l">Sehat</div></div>
       <div class="s"><div class="v">${c.stress}</div><div class="l">Stres</div></div>
+      <div class="s"><div class="v">${c.bondWithOwner||0}</div><div class="l">Bond</div></div>
     </div>
     <div class="stats" style="margin-top:4px">
       <div class="s"><div class="v">${c.trust}</div><div class="l">Trust</div></div>
-      <div class="s"><div class="v">${c.clean}</div><div class="l">Bersih</div></div>
+      <div class="s"><div class="v">${c.trauma||0}</div><div class="l">Trauma</div></div>
       <div class="s"><div class="v">${c.hunt}</div><div class="l">Berburu</div></div>
       <div class="s"><div class="v">${c.litter}</div><div class="l">Litter</div></div>
-      <div class="s"><div class="v">${c.bladder}</div><div class="l">Toilet</div></div>
+      <div class="s"><div class="v">${c.energy}</div><div class="l">Energi</div></div>
     </div>
-    <div class="meta" style="margin-top:6px">Aksi: ${behaviorStr(c.behavior)}</div>
   </div>`;
-            html += `<button class="btn primary" data-rename="${c.id}">✏️ Ganti Nama</button>`;
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-rename]').forEach(b => b.onclick = () => {
-                showRenameDialog(c);
-            });
-        }
+  html += `<button class="btn primary" data-action="interact">💬 Interaksi</button>`;
+  html += `<button class="btn" data-action="rename">✏️ Rename</button>`;
+  if (c.disease) html += `<button class="btn success" data-action="cure">💊 Sembuhkan</button>`;
+  if (c.pregnant || c.nursing) html += `<button class="btn primary" data-action="mother">👩‍👧 Roleplay Induk</button>`;
+  if (isOwned(c) && c.hasKittens) html += `<button class="btn primary" data-action="father">👨‍👧 Roleplay Ayah</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-action]').forEach(b=>b.onclick=()=>{
+    const a = b.dataset.action;
+    if (a==='interact') showInteractionMenu(c);
+    else if (a==='rename') showRenameDialog(c);
+    else if (a==='cure') showCurePicker(c);
+    else if (a==='mother') showMotherRoleplay(c);
+    else if (a==='father') showFatherRoleplay(c);
+  });
+}
 
-        // ==================== RENAME ====================
-        function showRenameDialog(c) {
-            let html = `<h2>Ganti Nama <button class="close">✕</button></h2>`;
-            html += `<div class="cat-card" style="cursor:default"><div class="meta">Nama saat ini: <b>${escapeHtml(c.name)}</b> (#${c.id})</div></div>`;
-            html += `<input type="text" id="rename-input" placeholder="Nama baru..." value="${escapeHtml(c.name)}" maxlength="20" autocomplete="off">`;
-            html += `<button class="btn success" id="rename-save">✓ Simpan Nama</button>`;
-            html += `<button class="btn" id="rename-cancel">Batal</button>`;
-            showSheet(html);
-            const input = $('rename-input');
-            input.focus();
-            input.select();
-            $('rename-save').onclick = () => {
-                const newName = input.value.trim();
-                if (!newName) { toast('Nama tidak boleh kosong'); return; }
-                if (newName.length > 20) { toast('Nama maksimal 20 karakter'); return; }
-                const oldName = c.name;
-                c.name = newName;
-                closeSheet();
-                openTab('cats');
-                log(`→ Nama diubah: "${oldName}" → "${newName}" (#${c.id})`, 'ok');
-                log(`[Kamu] "Mulai sekarang namamu ${newName} ya!"`, 'dlg');
-                log(`[${newName}] "Mrr-meow~ aku suka nama baruku!"`, 'dlg');
-                saveGame(); updateTopbar();
-            };
-            $('rename-cancel').onclick = closeSheet;
-            input.onkeydown = (e) => { if (e.key === 'Enter') $('rename-save').click(); };
-        }
+// ==================== ROLEPLAY INTERACTIONS (v4.0) ====================
+function showInteractionMenu(c) {
+  let html = `<h2>💬 Interaksi dengan ${escapeHtml(c.name)}<button class="close">✕</button></h2>`;
+  html += `<div class="cat-card" style="cursor:default"><div class="meta">Bond: ${c.bondWithOwner||0}/100 · Trauma: ${c.trauma||0}/100 · Trust: ${c.trust}%</div></div>`;
+  html += `<button class="btn" data-i="pet">🤚 Elus & belai</button>`;
+  html += `<button class="btn" data-i="talk">🗣️ Ajak bicara</button>`;
+  html += `<button class="btn" data-i="play">🎾 Ajak bermain</button>`;
+  html += `<button class="btn" data-i="hug">🤗 Peluk</button>`;
+  html += `<button class="btn" data-i="scold">😠 Marahi (kurangi trust)</button>`;
+  html += `<button class="btn danger" data-i="hit">💢 Pukul (trauma +)</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{
+    closeSheet(); openTab('cats');
+    const act = b.dataset.i;
+    if (act==='pet') roleplayPet(c);
+    else if (act==='talk') roleplayTalk(c);
+    else if (act==='play') roleplayPlay(c);
+    else if (act==='hug') roleplayHug(c);
+    else if (act==='scold') roleplayScold(c);
+    else if (act==='hit') roleplayHit(c);
+    saveGame(); updateTopbar();
+  });
+}
+function roleplayPet(c) {
+  c.bondWithOwner = Math.min(100, (c.bondWithOwner||0) + 5);
+  c.trust = Math.min(maxTrustCap(c), c.trust + 3);
+  c.stress = Math.max(0, c.stress - 5);
+  const dialog = getPetDialog(c);
+  log(`[Kamu] "Sini, ${c.name}... biar aku elus kepalamu."`, 'dlg');
+  log(`[${c.name}] "${dialog}"`, 'dlg');
+  log(`→ ${c.name} dielus. Bond +5, Trust +3, Stress -5.`, 'ok');
+}
+function getPetDialog(c) {
+  const dialogs = {
+    'Shy': [`Mrr... pelan-pelan ya...`, `A-aku suka... tapi sedikit takut...`, `Kamu... baik sekali...`],
+    'Active': [`Mrrp! Lagi lagi! Elus lagi!`, `Yeay! Aku suka ini!`, `Kamu jago mengelus!`],
+    'Affectionate': [`Purrrrr... aku mencintaimu...`, `Mmm... jangan berhenti...`, `Kamu yang terbaik...`],
+    'Hunter': [`Hmm... tanganmu hangat...`, `Mrrp... aku izinkan...`, `Kamu... layak dipercaya...`]
+  };
+  const list = dialogs[c.temperament.primary] || dialogs['Affectionate'];
+  return list[Math.floor(Math.random()*list.length)];
+}
+function roleplayTalk(c) {
+  c.bondWithOwner = Math.min(100, (c.bondWithOwner||0) + 3);
+  const lines = [
+    `Kamu: "Hari ini aku lihat kupu-kupu di taman, ${c.name}. Aku ingat kamu."`,
+    `Kamu: "Kamu kucing paling hebat yang pernah aku kenal, ${c.name}."`,
+    `Kamu: "Besok kita main lagi ya, ${c.name}?"`,
+    `Kamu: "Aku bersyukur ada kamu di rumah ini, ${c.name}."`
+  ];
+  const respond = {
+    'Shy': [`Mrr... terima kasih...`, `A-aku... senang...`],
+    'Active': [`Meow! Ayo ayo ayo!`, `Mrrp! Aku setuju!`],
+    'Affectionate': [`Purrr... aku juga sayang kamu...`, `Mrr... selalu...`],
+    'Hunter': [`Kata-katamu... bermakna...`, `Aku mendengar...`]
+  };
+  log(lines[Math.floor(Math.random()*lines.length)], 'dlg');
+  const r = respond[c.temperament.primary] || respond['Affectionate'];
+  log(`[${c.name}] "${r[Math.floor(Math.random()*r.length)]}"`, 'dlg');
+  log(`→ ${c.name} didengar. Bond +3.`, 'ok');
+}
+function roleplayPlay(c) {
+  if (isNeonatal(c)) { log(`[!] ${c.name} masih neonatal.`, 'err'); return; }
+  c.bondWithOwner = Math.min(100, (c.bondWithOwner||0) + 8);
+  c.stress = Math.max(0, c.stress - 10);
+  c.energy = Math.max(0, c.energy - 10);
+  log(`[Kamu] "Ayo ${c.name}, kejar tali ini!"`, 'dlg');
+  const play = {
+    'Shy': [`Mrr... aku coba... pelan-pelan...`, `A-aku... ikut...`],
+    'Active': [`Mrr-lompat! Aku bisa! Aku bisa!`, `Meow! Tangkap! Tangkap!`],
+    'Affectionate': [`Purr! Aku suka bermain denganmu!`, `Mrrp! Tangkap!`],
+    'Hunter': [`Target terlihat... menyerang!`, `Mrrp! Tangkapan tepat sasaran!`]
+  };
+  const r = play[c.temperament.primary] || play['Active'];
+  log(`[${c.name}] "${r[Math.floor(Math.random()*r.length)]}"`, 'dlg');
+  log(`→ Bermain dengan ${c.name}! Bond +8, Stress -10.`, 'ok');
+}
+function roleplayHug(c) {
+  if (c.trauma > 60) {
+    log(`[!] ${c.name} menolak dipeluk (trauma tinggi).`, 'err');
+    log(`[${c.name}] "Hiss! Jangan sentuh aku!"`, 'dlg');
+    c.stress = Math.min(100, c.stress + 10);
+    return;
+  }
+  c.bondWithOwner = Math.min(100, (c.bondWithOwner||0) + 12);
+  c.trust = Math.min(maxTrustCap(c), c.trust + 5);
+  c.stress = Math.max(0, c.stress - 15);
+  log(`[Kamu] "Sini, ${c.name}... peluk erat."`, 'dlg');
+  const hug = {
+    'Shy': [`Mrr... hangat... terima kasih...`, `A-aku... nyaman...`],
+    'Active': [`Mrrp-purr! Peluk! Aku mau lagi!`, `Meow! Pelukmu terbaik!`],
+    'Affectionate': [`Purrrrrrr... aku merasa dicintai...`, `Mmm... jangan lepas...`],
+    'Hunter': [`Hmm... pelukanmu... menenangkan...`, `Mrrp... aku bisa tidur di sini...`]
+  };
+  const r = hug[c.temperament.primary] || hug['Affectionate'];
+  log(`[${c.name}] "${r[Math.floor(Math.random()*r.length)]}"`, 'dlg');
+  log(`→ Memeluk ${c.name}! Bond +12, Trust +5, Stress -15.`, 'ok');
+}
+function roleplayScold(c) {
+  c.bondWithOwner = Math.max(0, (c.bondWithOwner||0) - 15);
+  c.trust = Math.max(0, c.trust - 10);
+  c.stress = Math.min(100, c.stress + 20);
+  c.trauma = Math.min(100, (c.trauma||0) + 15);
+  log(`[Kamu] "${c.name}! Jangan begitu!"`, 'dlg');
+  log(`[${c.name}] "Hiss... maafkan aku..."`, 'dlg');
+  log(`→ ${c.name} dimarahi. Bond -15, Trust -10, Stress +20, Trauma +15.`, 'err');
+}
+function roleplayHit(c) {
+  if (c.eternal) {
+    log(`[!] ${c.name} ETERNAL — tidak bisa dilukai.`, 'info');
+    return;
+  }
+  c.bondWithOwner = Math.max(0, (c.bondWithOwner||0) - 40);
+  c.trust = Math.max(0, c.trust - 30);
+  c.stress = Math.min(100, c.stress + 40);
+  c.trauma = Math.min(100, (c.trauma||0) + 50);
+  c.health = Math.max(5, c.health - 25);
+  log(`[Kamu] (memukul ${c.name}...)`, 'dlg');
+  log(`[${c.name}] "HISS-MEOW! SAKIT! JANGAN!"`, 'dlg');
+  log(`→ ${c.name} dipukul! Bond -40, Trust -30, Health -25, Trauma +50.`, 'err');
+  addDiary(c, `Aku dipukul oleh pemain. Rasanya sakit... aku tidak mengerti kenapa.`);
+}
 
-        // ==================== ACTIONS (v3.3: + vaksin + steril + massal) ====================
-        function renderActions() {
-            const owned = S.cats.filter(isOwned);
-            const html = `
-    <div class="tabs">
+// ==================== ROLEPLAY ORANG TUA (v4.0) ====================
+function showMotherRoleplay(mom) {
+  const kids = S.cats.filter(c => c.motherId === mom.id || c.mother === mom.name);
+  if (kids.length === 0) { log(`[i] ${mom.name} tidak punya anak.`, 'info'); closeSheet(); return; }
+  let html = `<h2>👩‍👧 Roleplay Induk: ${escapeHtml(mom.name)}<button class="close">✕</button></h2>`;
+  html += `<div class="roleplay-scene">
+    <div class="narr">${mom.name} berbaring dengan lembut. Anak-anaknya berkumpul di sekitarnya, mencari kehangatan.
+
+"Mrrrr..." gumam ${mom.name} sambil menjilat anak-anaknya satu per satu.</div>
+    <div class="cat-card" style="cursor:default">
+      <div class="meta">Anak: ${kids.map(k=>k.name).join(', ')}</div>
+    </div>
+  </div>`;
+  html += `<button class="btn primary" data-mom="nurse">🍼 Susui anak-anak</button>`;
+  html += `<button class="btn" data-mom="groom">👅 Jilat & bersihkan anak</button>`;
+  html += `<button class="btn" data-mom="protect">🛡️ Jaga anak dari bahaya</button>`;
+  html += `<button class="btn" data-mom="teach">🎓 Ajari anak berburu</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-mom]').forEach(b=>b.onclick=()=>{
+    closeSheet(); openTab('cats');
+    const act = b.dataset.mom;
+    if (act==='nurse') {
+      kids.forEach(k => { k.hunger = Math.min(100, k.hunger + 40); k.health = Math.min(100, k.health + 5); });
+      mom.hunger = Math.max(0, mom.hunger - 15);
+      mom.stress = Math.min(100, mom.stress + 5);
+      log(`[Kamu] "Sabar ya anak-anak, ${mom.name} sedang menyusui kalian."`, 'dlg');
+      log(`[${mom.name}] "Mrrrrr... minum yang banyak, sayangku."`, 'dlg');
+      kids.forEach(k => log(`[${k.name}] "Mew-mew~ susu Ibu hangat!"`, 'dlg'));
+      log(`→ Semua anak kenyang (+40 hunger). ${mom.name} lebih lelah.`, 'ok');
+    } else if (act==='groom') {
+      kids.forEach(k => { k.clean = Math.min(100, k.clean + 30); k.bondWithOwner = Math.min(100, (k.bondWithOwner||0) + 5); });
+      log(`[${mom.name}] "Mrrr... jangan bergerak, biar Ibu jilat."`, 'dlg');
+      log(`→ ${mom.name} menjilat anak-anaknya. Bulu bersih, ikatan kuat.`, 'ok');
+    } else if (act==='protect') {
+      kids.forEach(k => { k.trauma = Math.max(0, (k.trauma||0) - 20); k.stress = Math.max(0, k.stress - 10); });
+      mom.stress = Math.min(100, mom.stress + 15);
+      log(`[${mom.name}] "Grrr... siapa yang berani mendekat, aku cakar!"`, 'dlg');
+      log(`→ ${mom.name} melindungi anak-anaknya. Trauma anak turun, ${mom.name} waspada.`, 'ok');
+    } else if (act==='teach') {
+      kids.forEach(k => {
+        if (!isNeonatal(k)) { k.hunt = Math.min(100, k.hunt + 10); k.litter = Math.min(100, k.litter + 8); }
+      });
+      log(`[${mom.name}] "Lihat, begini cara mengendap... lalu menyergap!"`, 'dlg');
+      log(`→ ${mom.name} mengajari anak-anaknya berburu. Skill anak +10.`, 'ok');
+    }
+    saveGame(); updateTopbar();
+  });
+}
+function showFatherRoleplay(dad) {
+  const kids = S.cats.filter(c => c.fatherId === dad.id || c.father === dad.name);
+  if (kids.length === 0) { log(`[i] ${dad.name} tidak punya anak.`, 'info'); closeSheet(); return; }
+  let html = `<h2>👨‍👧 Roleplay Ayah: ${escapeHtml(dad.name)}<button class="close">✕</button></h2>`;
+  html += `<div class="roleplay-scene">
+    <div class="narr">${dad.name} duduk di dekat sarang, mengawasi anak-anaknya dengan mata tajam.
+    </div>
+    <div class="cat-card" style="cursor:default"><div class="meta">Anak: ${kids.map(k=>k.name).join(', ')}</div></div>
+  </div>`;
+  html += `<button class="btn primary" data-dad="guard">🛡️ Jaga sarang</button>`;
+  html += `<button class="btn" data-dad="play">🎾 Ajak anak bermain</button>`;
+  html += `<button class="btn" data-dad="hunt_for">🏹 Berburu untuk keluarga</button>`;
+  html += `<button class="btn" data-dad="bond">💕 Bangun ikatan dengan anak</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-dad]').forEach(b=>b.onclick=()=>{
+    closeSheet(); openTab('cats');
+    const act = b.dataset.dad;
+    if (act==='guard') {
+      mom_guard_effect(kids);
+      log(`[${dad.name}] "Aku di sini. Tidak ada yang akan menyakiti kalian."`, 'dlg');
+      log(`→ ${dad.name} menjaga sarang. Semua anak +stability.`, 'ok');
+    } else if (act==='play') {
+      kids.forEach(k => { if (!isNeonatal(k)) k.bondWithOwner = Math.min(100, (k.bondWithOwner||0) + 8); });
+      log(`[${dad.name}] "Ayo, kejar aku!"`, 'dlg');
+      kids.forEach(k => log(`[${k.name}] "Mew-mew! Aku ikut!"`, 'dlg'));
+      log(`→ ${dad.name} bermain dengan anak-anak. Ikatan kuat.`, 'ok');
+    } else if (act==='hunt_for') {
+      if (dad.energy < 30) { log(`[!] ${dad.name} kelelahan.`, 'err'); return; }
+      dad.energy -= 25;
+      if (Math.random() < 0.7) {
+        S.food += 2;
+        log(`[${dad.name}] "Mrr-nyam! Aku bawa mangsa untuk kalian!"`, 'dlg');
+        log(`→ ${dad.name} berhasil berburu untuk keluarga. +2 makanan.`, 'ok');
+      } else {
+        log(`[${dad.name}] "Hiss... mangsanya lolos..."`, 'dlg');
+        log(`→ ${dad.name} gagal berburu.`, 'err');
+      }
+    } else if (act==='bond') {
+      kids.forEach(k => { k.trauma = Math.max(0, (k.trauma||0) - 15); k.bondWithOwner = Math.min(100, (k.bondWithOwner||0) + 10); });
+      log(`[${dad.name}] "Aku ayahmu. Aku akan selalu ada."`, 'dlg');
+      kids.forEach(k => log(`[${k.name}] "Mew... ayah..."`, 'dlg'));
+      log(`→ ${dad.name} membangun ikatan. Trauma anak turun.`, 'ok');
+    }
+    saveGame(); updateTopbar();
+  });
+}
+function mom_guard_effect(kids) {
+  kids.forEach(k => { k.stress = Math.max(0, k.stress - 5); });
+}
+
+// ==================== KITTEN ROLEPLAY (v4.0) ====================
+function showKittenRoleplay(k) {
+  let html = `<h2>🐱 Roleplay Anak Kucing: ${escapeHtml(k.name)}<button class="close">✕</button></h2>`;
+  html += `<div class="roleplay-scene">
+    <div class="narr">${k.name} (${k.ageWeeks} mgg) ${isNeonatal(k)?'masih sangat kecil, matanya bahkan belum terbuka penuh.':isKitten(k)?'mulai aktif, belajar banyak hal baru setiap hari.':'sudah tumbuh dewasa.'}
+    </div>
+  </div>`;
+  if (isNeonatal(k)) {
+    html += `<button class="btn primary" data-kit="cuddle">🤲 Gendong & hangatkan</button>`;
+    html += `<button class="btn" data-kit="feed_bottle">🍼 Susui dengan botol</button>`;
+    html += `<button class="btn" data-kit="stimulate">🚽 Stimulasi buang air</button>`;
+    html += `<button class="btn" data-kit="check_eyes">👁️ Cek mata (belum terbuka?)</button>`;
+  } else if (isKitten(k)) {
+    html += `<button class="btn primary" data-kit="play">🎾 Ajak bermain</button>`;
+    html += `<button class="btn" data-kit="teach_litter">🚽 Ajari litter box</button>`;
+    html += `<button class="btn" data-kit="explore">🌳 Biarkan menjelajah</button>`;
+    html += `<button class="btn" data-kit="scold_scratch">⚠️ Tegur jika menggaruk</button>`;
+  } else {
+    html += `<button class="btn primary" data-kit="train">🎓 Latih skill</button>`;
+    html += `<button class="btn" data-kit="talk">💬 Ajak bicara</button>`;
+  }
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-kit]').forEach(b=>b.onclick=()=>{
+    closeSheet(); openTab('cats');
+    const act = b.dataset.kit;
+    if (act==='cuddle') {
+      k.bondWithOwner = Math.min(100, (k.bondWithOwner||0) + 15);
+      k.stress = Math.max(0, k.stress - 20);
+      k.health = Math.min(100, k.health + 5);
+      log(`[Kamu] "Sini, ${k.name}... hangat ya?"`, 'dlg');
+      log(`[${k.name}] "Mew... mew..."`, 'dlg');
+      log(`→ ${k.name} digendong. Hangat, tenang, ikatan kuat.`, 'ok');
+    } else if (act==='feed_bottle') {
+      if (!S.eq.formula) {
+        log(`[!] Tidak ada Kitten Formula. ${k.name} kelaparan!`, 'err');
+        k.hunger = Math.max(0, k.hunger - 10);
+        return;
+      }
+      k.hunger = Math.min(100, k.hunger + 40);
+      k.thirst = Math.min(100, k.thirst + 30);
+      k.health = Math.min(100, k.health + 5);
+      log(`[Kamu] "Minum yang banyak, ${k.name}..."`, 'dlg');
+      log(`[${k.name}] "Mew-mew~ enak..."`, 'dlg');
+      log(`→ ${k.name} menyusu botol. Kenyang.`, 'ok');
+    } else if (act==='stimulate') {
+      k.bladder = 0;
+      k.bondWithOwner = Math.min(100, (k.bondWithOwner||0) + 5);
+      log(`[Kamu] (Menggosok perut ${k.name} dengan lembut...)`, 'dlg');
+      log(`[${k.name}] "Mew... mew..."`, 'dlg');
+      log(`→ ${k.name} buang air. Stimulasi berhasil.`, 'ok');
+    } else if (act==='check_eyes') {
+      log(`[Kamu] (Memeriksa mata ${k.name}...)`, 'dlg');
+      if (k.ageWeeks >= 2) log(`→ Mata ${k.name} sudah mulai terbuka!`, 'ok');
+      else log(`→ Mata ${k.name} masih tertutup. Normal untuk neonatal.`, 'info');
+    } else if (act==='play') {
+      k.hunt = Math.min(100, k.hunt + 5);
+      k.litter = Math.min(100, k.litter + 5);
+      k.energy = Math.max(0, k.energy - 10);
+      k.bondWithOwner = Math.min(100, (k.bondWithOwner||0) + 10);
+      log(`[Kamu] "Tangkap, ${k.name}!"`, 'dlg');
+      log(`[${k.name}] "Mew! Aku bisa! Aku bisa!"`, 'dlg');
+      log(`→ ${k.name} bermain. Skill +5.`, 'ok');
+    } else if (act==='teach_litter') {
+      k.litter = Math.min(100, k.litter + 15);
+      k.clean = Math.min(100, k.clean + 10);
+      log(`[Kamu] "Nah, buang air di sini ya, ${k.name}..."`, 'dlg');
+      log(`[${k.name}] "Mew... aku mengerti!"`, 'dlg');
+      log(`→ ${k.name} belajar litter box.`, 'ok');
+    } else if (act==='explore') {
+      k.energy = Math.max(0, k.energy - 15);
+      k.hunt = Math.min(100, k.hunt + 8);
+      k.litter = Math.min(100, k.litter + 5);
+      log(`[Kamu] "Jelajahi rumah, ${k.name}. Aman di sini."`, 'dlg');
+      log(`[${k.name}] "Mew-mew~ banyak tempat baru!"`, 'dlg');
+      log(`→ ${k.name} menjelajah. Skill naik.`, 'ok');
+    } else if (act==='scold_scratch') {
+      k.bondWithOwner = Math.max(0, (k.bondWithOwner||0) - 10);
+      k.trauma = Math.min(100, (k.trauma||0) + 10);
+      log(`[Kamu] "Jangan garuk sofa, ${k.name}!"`, 'dlg');
+      log(`[${k.name}] "Mew... maaf..."`, 'dlg');
+      log(`→ ${k.name} ditegur. Bond -10, Trauma +10.`, 'err');
+    } else if (act==='train') {
+      k.hunt = Math.min(100, k.hunt + 10);
+      k.litter = Math.min(100, k.litter + 8);
+      log(`[Kamu] "Latihan rutin, ${k.name}. Kamu pasti bisa!"`, 'dlg');
+      log(`→ ${k.name} dilatih. Skill +10.`, 'ok');
+    } else if (act==='talk') {
+      k.bondWithOwner = Math.min(100, (k.bondWithOwner||0) + 5);
+      log(`[Kamu] "Kamu kucing yang hebat, ${k.name}. Aku bangga padamu."`, 'dlg');
+      log(`[${k.name}] "Mew-mew~ terima kasih!"`, 'dlg');
+      log(`→ ${k.name} didengar. Bond +5.`, 'ok');
+    }
+    saveGame(); updateTopbar();
+  });
+}
+
+// ==================== DUEL ROLEPLAY (v4.0) ====================
+function roleplayDuel(a, b) {
+  if (isNeonatal(a)||isNeonatal(b)||isKitten(a)||isKitten(b)) { log('[!] Kitten tidak boleh duel.', 'err'); return; }
+  if (a.pregnant||b.pregnant||a.nursing||b.nursing) { log('[!] Induk hamil/menyusui dilarang duel.', 'err'); return; }
+  let chemistry = 50;
+  let current = 1;
+  const duelStart = () => {
+    closeSheet(); openTab('life');
+    log(`\n=== ⚔️ ROLEPLAY DUEL: ${a.name} vs ${b.name} ===`, 'head');
+    log(`[NARASI] ${a.name} mendesis. ${b.name} memutar telinga ke belakang.`, 'narasi');
+    log(`[NARASI] Duel dimulai! Siapa yang akan menang?`, 'narasi');
+    duelRound1(a, b);
+  };
+  duelStart();
+}
+function duelRound1(a, b) {
+  showSheet(`<h2>Babak 1: Pembukaan<button class="close">✕</button></h2>
+    <div class="roleplay-scene">
+      <div class="narr">${a.name} dan ${b.name} saling mengitari. Bulu mereka berdiri.
+      Kamu bisa melihat ketegangan di udara.
+
+      Bagaimana kamu memilih taktik untuk ${a.name}?</div>
+    </div>
+    <button class="btn" data-t="1">🐾 Mendekat perlahan (observasi)</button>
+    <button class="btn danger" data-t="2">⚡ Langsung menyerang!</button>
+    <button class="btn" data-t="3">🛡️ Bertahan & membaca gerakan</button>
+    <button class="btn" data-t="4">🤝 Tawarkan damai</button>
+  `);
+  $('sheet').querySelectorAll('button[data-t]').forEach(btn=>btn.onclick=()=>{
+    closeSheet(); openTab('life');
+    const t = btn.dataset.t;
+    if (t==='1') {
+      log(`[Kamu] "${a.name}, tenang... amati dulu."`, 'dlg');
+      log(`[NARASI] ${a.name} mendekat pelan, matanya awas.`, 'narasi');
+      duelRound2(a, b, 'observasi');
+    } else if (t==='2') {
+      log(`[Kamu] "${a.name}, SERANG!"`, 'dlg');
+      log(`[NARASI] ${a.name} melompat! Cakar menggores udara!`, 'narasi');
+      duelRound2(a, b, 'agresif');
+    } else if (t==='3') {
+      log(`[Kamu] "${a.name}, bertahan dulu."`, 'dlg');
+      log(`[NARASI] ${a.name} mundur, membaca gerakan ${b.name}.`, 'narasi');
+      duelRound2(a, b, 'defensif');
+    } else if (t==='4') {
+      log(`[Kamu] "${a.name}, ${b.name}, cukup! Jangan berkelahi!"`, 'dlg');
+      log(`[NARASI] Kedua kucing ragu... tetapi amarah masih membara.`, 'narasi');
+      duelRound2(a, b, 'damai');
+    }
+  });
+}
+function duelRound2(a, b, tactic1) {
+  showSheet(`<h2>Babak 2: Pertukaran<button class="close">✕</button></h2>
+    <div class="roleplay-scene">
+      <div class="narr">${a.name} dan ${b.name} saling bertukar serangan. Debu beterbangan.
+
+      Kamu melihat celah. Apa yang kamu lakukan?</div>
+    </div>
+    <button class="btn danger" data-t="1">💥 Serangan balik cepat!</button>
+    <button class="btn" data-t="2">↩️ Hindari & serang dari samping</button>
+    <button class="btn" data-t="3">🔒 Kunci posisi & tahan</button>
+    <button class="btn" data-t="4">🏳️ Menyerah? (beri ampun)</button>
+  `);
+  $('sheet').querySelectorAll('button[data-t]').forEach(btn=>btn.onclick=()=>{
+    closeSheet(); openTab('life');
+    const t = btn.dataset.t;
+    if (t==='1') log(`[Kamu] "${a.name}, balas! Kuat!"`, 'dlg');
+    else if (t==='2') log(`[Kamu] "${a.name}, ke samping! Sekarang!"`, 'dlg');
+    else if (t==='3') log(`[Kamu] "${a.name}, kunci! Jangan lepas!"`, 'dlg');
+    else if (t==='4') { log(`[Kamu] "Cukup, ${a.name}! Kamu sudah cukup berkelahi."`, 'dlg'); log(`[NARASI] ${a.name} mundur...`, 'narasi'); duelFatalOrPeace(a, b, tactic1, 'surrender'); return; }
+    duelRound3(a, b, tactic1, t);
+  });
+}
+function duelRound3(a, b, t1, t2) {
+  showSheet(`<h2>Babak 3: Penentuan<button class="close">✕</button></h2>
+    <div class="roleplay-scene">
+      <div class="narr">Kedua kucing kelelahan. ${a.name} terengah-engah. ${b.name} juga.
+
+      Ini kesempatan terakhir. Bagaimana kamu mengakhiri duel?</div>
+    </div>
+    <button class="btn danger" data-t="1">💀 Serangan terakhir (FATAL!)</button>
+    <button class="btn" data-t="2">🤝 Tawarkan damai</button>
+    <button class="btn" data-t="3">⏳ Tunggu sampai lawan menyerah</button>
+    <button class="btn danger" data-t="4">🐾 Biarkan naluri membunuh mengambil alih</button>
+  `);
+  $('sheet').querySelectorAll('button[data-t]').forEach(btn=>btn.onclick=()=>{
+    closeSheet(); openTab('life');
+    const t = btn.dataset.t;
+    if (t==='1' || t==='4') {
+      duelFatalOrPeace(a, b, t1, 'fatal');
+    } else if (t==='2') {
+      duelFatalOrPeace(a, b, t1, 'peace');
+    } else {
+      duelFatalOrPeace(a, b, t1, 'wait');
+    }
+  });
+}
+function duelFatalOrPeace(a, b, t1, ending) {
+  const power = (c) => {
+    let p = 30 + Math.floor(c.hunt/2);
+    if (c.temperament.primary==='Hunter') p+=25;
+    if (c.temperament.secondary==='Hunter') p+=12;
+    if (c.temperament.primary==='Active') p+=10;
+    if (c.origin==='Feral') p+=15; else if (c.origin==='Stray') p+=8;
+    p += Math.floor(c.health/4) - Math.floor(c.stress/5);
+    if (isSenior(c)) p-=15;
+    return Math.max(5, Math.min(150, p));
+  };
+  const pa = power(a), pb = power(b);
+  const aWins = Math.random() < pa/(pa+pb);
+  const [win, lose] = aWins ? [a,b] : [b,a];
+  const margin = Math.floor(Math.abs(pa-pb)/3) + 8;
+
+  if (ending === 'fatal') {
+    // Fatal duel: loser dies
+    log(`[NARASI] ${win.name} menerjang! Cakarnya mengenai leher ${lose.name}!`, 'narasi');
+    log(`[NARASI] ${lose.name} terjatuh... darah mengalir...`, 'narasi');
+    log(`[${win.name}] "Hiss... aku menang..."`, 'dlg');
+    log(`[${lose.name}] "Mew... a-aku... tidak..."`, 'dark');
+    if (!lose.eternal) {
+      killCat(lose, `duel fatal melawan ${win.name}`, 'killedByCat');
+      log(`💀 ${lose.name} MATI dalam duel fatal!`, 'err');
+    } else {
+      log(`[ETERNAL] ${lose.name} tidak bisa mati!`, 'info');
+    }
+    win.statDuelWins++;
+    win.stress = Math.min(100, win.stress + 30);
+    win.trauma = Math.min(100, (win.trauma||0) + 25);
+    addDiary(win, `Aku membunuh ${lose.name} dalam duel. Rasanya... hampa.`);
+  } else if (ending === 'peace') {
+    log(`[NARASI] ${win.name} menghentikan serangan...`, 'narasi');
+    log(`[${win.name}] "Cukup. Aku tidak ingin melukaimu."`, 'dlg');
+    log(`[${lose.name}] "Mrr... terima kasih..."`, 'dlg');
+    if (!win.friends.includes(lose.id)) win.friends.push(lose.id);
+    if (!lose.friends.includes(win.id)) lose.friends.push(win.id);
+    S.stats.friendships++;
+    win.stress = Math.max(0, win.stress - 15);
+    lose.stress = Math.max(0, lose.stress - 15);
+    log(`→ Duel berakhir damai. Mereka jadi teman!`, 'ok');
+  } else {
+    // Wait / wait it out
+    log(`[NARASI] ${lose.name} akhirnya menyerah. Duel selesai.`, 'narasi');
+    lose.health = Math.max(5, lose.health - margin);
+    lose.stress = Math.min(100, lose.stress + 20);
+    win.health = Math.max(5, win.health - Math.floor(margin/3));
+    win.statDuelWins++;
+    log(`→ ${win.name} menang! ${lose.name} menyerah.`, 'ok');
+  }
+  saveGame(); updateTopbar();
+}
+
+// ==================== KILL CAT SYSTEM (v4.0) ====================
+function killCat(cat, cause, statKey) {
+  const idx = S.cats.findIndex(c => c.id === cat.id);
+  if (idx < 0) return false;
+  if (cat.eternal) { log(`[ETERNAL] ${cat.name} tidak bisa mati.`, 'info'); return false; }
+  S.cats.splice(idx, 1);
+  S.fallen.push({...cat, cause, died: fmtDate(S.weeks)});
+  S.stats.deaths++;
+  if (statKey) S.stats[statKey]++;
+  addDiary(cat, `Aku mati karena ${cause}.`);
+  return true;
+}
+function showKillMenu() {
+  const owned = S.cats.filter(c => isOwned(c));
+  if (owned.length === 0) { showSheet('<h2>Kill</h2><div class="empty">Tidak ada kucing Milikmu</div>'); return; }
+  let html = `<h2>💀 Pilih Kucing<button class="close">✕</button></h2>`;
+  html += `<div class="warning-box">⚠️ <b>Peringatan:</b> Menu ini memungkinkan kamu membunuh kucing dalam game. Ini adalah simulasi fiksi, bukan tindakan nyata. Pilih dengan bijak.</div>`;
+  html += owned.map(c=>{
+    const tag = isNeonatal(c)?'[Kitten]':isKitten(c)?'[Kitten]':'[Dewasa]';
+    return `<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${sexStr(c.sex)} · ${c.ageWeeks} mgg ${tag}</span></button>`;
+  }).join('');
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{
+    const cat = S.cats.find(x=>x.id===+b.dataset.id);
+    if (cat) showKillMethods(cat);
+  });
+}
+function showKillMethods(cat) {
+  const isKit = isKitten(cat);
+  let html = `<h2>💀 Pilih Cara Membunuh ${escapeHtml(cat.name)}<button class="close">✕</button></h2>`;
+  html += `<div class="warning-box">${cat.name} (${cat.ageWeeks} mgg). Pilih cara:</div>`;
+  html += `<button class="btn danger" data-k="euthanasia">💉 Euthanasia (suntik mati)</button>`;
+  html += `<button class="btn danger" data-k="neglect">🚫 Neglect (biarkan kelaparan)</button>`;
+  html += `<button class="btn danger" data-k="accident_milk">🥛 Beri susu sapi (keracunan)</button>`;
+  if (isKit) html += `<button class="btn danger" data-k="accident_supine">🍼 Susu terlentang (tersedak)</button>`;
+  if (isKit) html += `<button class="btn danger" data-k="accident_litter">🪨 Makan litter clump (sumbatan)</button>`;
+  html += `<button class="btn danger" data-k="illness">🦠 Biarkan sakit (penyakit)</button>`;
+  html += `<button class="btn danger" data-k="duel">⚔️ Duel fatal (dengan kucing lain)</button>`;
+  html += `<button class="btn danger" data-k="accident_fall">🪟 Jatuh dari ketinggian (kecelakaan)</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{
+    closeSheet(); openTab('life');
+    const method = b.dataset.k;
+    performKill(cat, method);
+  });
+}
+function performKill(cat, method) {
+  log(`\n=== 💀 ${cat.name} ===`, 'dark');
+  if (method === 'euthanasia') {
+    log(`[Kamu] "Maafkan aku, ${cat.name}... ini yang terbaik."`, 'dlg');
+    log(`[${cat.name}] "Mew... aku mengerti..."`, 'dark');
+    log(`[NARASI] Suntikan diberikan. ${cat.name} perlahan menutup mata...`, 'narasi');
+    killCat(cat, 'euthanasia', 'euthanized');
+  } else if (method === 'neglect') {
+    log(`[Kamu] (Membiarkan ${cat.name} tanpa makan & minum...)`, 'dlg');
+    log(`[${cat.name}] "Mew... lapar... tolong..."`, 'dark');
+    log(`[NARASI] ${cat.name} melemah... lalu diam...`, 'narasi');
+    killCat(cat, 'neglect (kelaparan)', 'neglect');
+  } else if (method === 'accident_milk') {
+    log(`[Kamu] "Sini, ${cat.name}, minum susu sapi..."`, 'dlg');
+    log(`[${cat.name}] "Mrrp... enak... tapi..."`, 'dlg');
+    log(`[NARASI] ${cat.name} mengalami diare parah, dehidrasi...`, 'narasi');
+    killCat(cat, 'keracunan susu sapi', 'accidents');
+  } else if (method === 'accident_supine') {
+    log(`[Kamu] (Memberi susu sambil menelentangkan ${cat.name}...)`, 'dlg');
+    log(`[${cat.name}] "Mew?! Mew!!"`, 'dark');
+    log(`[NARASI] Cairan masuk ke saluran napas... ${cat.name} tersedak...`, 'narasi');
+    killCat(cat, 'tersedak susu (posisi terlentang)', 'accidents');
+  } else if (method === 'accident_litter') {
+    log(`[NARASI] ${cat.name} bermain di litter box... lalu menelan clump...`, 'narasi');
+    log(`[${cat.name}] "Mew... perutku... sakit..."`, 'dark');
+    log(`[NARASI] Sumbatan usus... ${cat.name} tidak tertolong...`, 'narasi');
+    killCat(cat, 'sumbatan litter box', 'accidents');
+  } else if (method === 'illness') {
+    if (cat.disease) {
+      cat.health = 0;
+      log(`[${cat.name}] "Mew... sakit... sekali..."`, 'dark');
+      log(`[NARASI] ${DISEASES[cat.disease].name} merenggut nyawa ${cat.name}.`, 'narasi');
+      killCat(cat, `penyakit ${DISEASES[cat.disease].name}`, 'accidents');
+    } else {
+      cat.disease = ['flu','parasite','fip','panleukopenia'][Math.floor(Math.random()*4)];
+      cat.health = Math.max(5, cat.health - 20);
+      log(`[NARASI] ${cat.name} tertular penyakit...`, 'narasi');
+      log(`→ ${cat.name} sakit ${DISEASES[cat.disease].name}. Biarkan penyakit berjalan atau rawat.`, 'info');
+    }
+  } else if (method === 'duel') {
+    // Find an opponent (owned or wild)
+    const opponents = S.cats.filter(c => c.id !== cat.id && !isKitten(c) && !c.pregnant && !c.nursing && !isNeonatal(c));
+    if (opponents.length === 0) { log('[!] Tidak ada lawan.', 'err'); return; }
+    const opp = opponents[Math.floor(Math.random()*opponents.length)];
+    log(`[Kamu] "Ayo ${opp.name}, bunuh ${cat.name}!"`, 'dlg');
+    log(`[${opp.name}] "Grrr..."`, 'dlg');
+    log(`[NARASI] ${opp.name} menyerang ${cat.name}...`, 'narasi');
+    if (Math.random() < 0.7 || isKitten(cat)) {
+      log(`[NARASI] ${cat.name} terpental... tidak bergerak...`, 'narasi');
+      killCat(cat, `duel melawan ${opp.name}`, 'killedByCat');
+    } else {
+      cat.health = Math.max(5, cat.health - 30);
+      opp.health = Math.max(5, opp.health - 20);
+      log(`→ ${cat.name} bertahan! Keduanya luka.`, 'info');
+    }
+  } else if (method === 'accident_fall') {
+    log(`[NARASI] ${cat.name} bermain di dekat jendela... terpeleset...`, 'narasi');
+    log(`[${cat.name}] "MEOWWW!!"`, 'dark');
+    killCat(cat, 'jatuh dari ketinggian', 'accidents');
+  }
+  saveGame(); updateTopbar();
+  checkAchievements();
+}
+
+// ==================== TAB LIFE (v4.0) ====================
+function renderLife() {
+  let html = '<h2>💀 Kehidupan & Kematian<button class="close">✕</button></h2>';
+  html += `<div class="cat-card" style="cursor:default">
+    <div class="meta"><b>Statistik Kematian:</b></div>
+    <div class="meta">Total kematian: ${S.stats.deaths}</div>
+    <div class="meta">Euthanasia: ${S.stats.euthanized}</div>
+    <div class="meta">Neglect: ${S.stats.neglect}</div>
+    <div class="meta">Kecelakaan: ${S.stats.accidents}</div>
+    <div class="meta">Dibunuh kucing lain: ${S.stats.killedByCat}</div>
+    <div class="meta">Dibunuh pemain: ${S.stats.killedByUser}</div>
+  </div>`;
+  html += `<button class="btn danger" data-life="kill">💀 Bunuh Kucing (Pilih)</button>`;
+  html += `<button class="btn" data-life="revive">✨ Hidupkan Kucing Mati</button>`;
+  html += `<button class="btn" data-life="fallen">📜 Daftar Kucing Wafat (${S.fallen.length})</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-life]').forEach(b=>b.onclick=()=>{
+    const a = b.dataset.life;
+    if (a==='kill') showKillMenu();
+    else if (a==='revive') showRevivePicker();
+    else if (a==='fallen') showFallenList();
+  });
+}
+function showFallenList() {
+  if (S.fallen.length === 0) { showSheet('<h2>Daftar Wafat</h2><div class="empty">Belum ada.</div>'); return; }
+  let html = `<h2>📜 Kucing Wafat (${S.fallen.length})<button class="close">✕</button></h2>`;
+  S.fallen.slice().reverse().forEach(f => {
+    html += `<div class="cat-card" style="cursor:default;opacity:.8">
+      <div class="name">💀 ${escapeHtml(f.name)}</div>
+      <div class="meta">#${f.id} · ${sexStr(f.sex)} · ${colorStr(f.color)} · ${f.ageWeeks} mgg</div>
+      <div class="meta">Mati: ${f.cause} · ${f.died}</div>
+    </div>`;
+  });
+  showSheet(html);
+}
+
+// ==================== REVIVE ====================
+function showRevivePicker() {
+  if (S.fallen.length===0) { closeSheet(); log('[i] Belum ada kucing mati.', 'info'); return; }
+  let html = `<h2>✨ Hidupkan (150 koin)<button class="close">✕</button></h2>`;
+  html += S.fallen.map((f,i)=>`<button class="btn" data-idx="${i}">${escapeHtml(f.name)} <span class="sub">#${f.id} · ${f.cause}</span></button>`).join('');
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-idx]').forEach(b=>b.onclick=()=>{
+    const f = S.fallen[+b.dataset.idx];
+    if (!S.cheatCoins && S.money<150) { toast('Koin kurang'); return; }
+    if (!S.cheatCoins) S.money-=150;
+    S.fallen.splice(+b.dataset.idx,1);
+    let id = f.id;
+    if (S.cats.find(c=>c.id===id)) id = S.nextId++;
+    else if (id>=S.nextId) S.nextId = id+1;
+    const revived = {...f, id, health:85, hunger:80, thirst:85, stress:20, disease:null, diseaseWeeks:0, trauma:0};
+    S.cats.push(revived); S.stats.revived++;
+    closeSheet(); openTab('life');
+    log(`→ [★] ${f.name} (ID ${id}) dihidupkan kembali!`, 'ok');
+    log(`[Kamu] "Selamat datang kembali, ${f.name}!"`, 'dlg');
+    log(`[${f.name}] "Mrr-purrrr... rasanya hangat sekali..."`, 'dlg');
+    saveGame(); updateTopbar(); checkAchievements();
+  });
+}
+
+// ==================== ACTIONS ====================
+function renderActions() {
+  const owned = S.cats.filter(isOwned);
+  const kittens = S.cats.filter(c => isKitten(c));
+  const html = `<div class="tabs">
       <button class="tab-btn" data-act="feed">🍖 Makan</button>
       <button class="tab-btn" data-act="bath">🚿 Mandi</button>
       <button class="tab-btn" data-act="toilet">🚽 Toilet</button>
@@ -927,1078 +1120,714 @@
       <button class="tab-btn" data-act="rescue">🆘 Rescue</button>
       <button class="tab-btn" data-act="breed">💕 Kawin</button>
       <button class="tab-btn" data-act="fight">⚔️ Duel</button>
-      <button class="tab-btn" data-act="boost">🔥 Boost Birahi</button>
+      <button class="tab-btn" data-act="boost">🔥 Boost</button>
+      <button class="tab-btn" data-act="cure">💊 Sembuhkan</button>
+      <button class="tab-btn" data-act="kitten">🐱 Kitten RP</button>
       <button class="tab-btn" data-act="rename">✏️ Rename</button>
     </div>
-    <div class="cat-card" style="cursor:default"><div class="meta">Kucing Milikmu: ${owned.length} · Mangsa: ${S.prey} · Ada tombol "Semua" di tiap aksi perawatan</div></div>
-  `;
-            showSheet(html);
-            $('sheet').querySelectorAll('.tab-btn').forEach(b => b.onclick = () => handleAction(b.dataset.act));
-        }
-        function handleAction(act) {
-            const owned = S.cats.filter(isOwned);
-            if (act === 'feed' || act === 'bath' || act === 'toilet' || act === 'play' || act === 'vet' || act === 'hunt' || act === 'vaccine' || act === 'steril') {
-                if (owned.length === 0) { toast('Tidak ada kucing Milikmu'); return; }
-                showCatPickerWithAll(owned, act);
-            } else if (act === 'rename') {
-                if (owned.length === 0) { toast('Tidak ada kucing Milikmu'); return; }
-                showCatPicker(owned, (c) => { showRenameDialog(c); });
-            }
-            else if (act === 'rescue') { showRescuePicker(); }
-            else if (act === 'breed') showBreedPicker();
-            else if (act === 'fight') showFightPicker();
-            else if (act === 'boost') showBoostPicker();
-        }
-        function showCatPickerWithAll(list, act) {
-            // Aksi massal hanya untuk feed/bath/toilet/play/vet
-            const massActions = ['feed', 'bath', 'toilet', 'play', 'vet'];
-            const canMass = massActions.includes(act);
-            let html = '<h2>Pilih Kucing<button class="close">✕</button></h2>';
-            if (canMass) {
-                html += `<button class="btn success" data-all="1">🐾 SEMUA Kucing Milikmu (${list.length})<span class="sub">Lakukan sekaligus ke semua kucing Milikmu</span></button>`;
-            }
-            html += list.map(c => `<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${sexStr(c.sex)} · ${c.ageWeeks} mgg · Sehat ${c.health}%${c.vaccinated ? ' · Vaksin' : ''}${c.neutered ? ' · Steril' : ''}</span></button>`).join('');
-            showSheet(html);
-            if (canMass) {
-                $('sheet').querySelector('button[data-all]').onclick = () => {
-                    closeSheet(); openTab('actions');
-                    doMassAction(act, list);
-                    saveGame(); updateTopbar();
-                };
-            }
-            $('sheet').querySelectorAll('button[data-id]').forEach(b => {
-                b.onclick = () => { const c = S.cats.find(x => x.id === +b.dataset.id); if (c) { closeSheet(); openTab('actions'); doAction(act, c); } };
-            });
-        }
-        function showCatPicker(list, onPick) {
-            let html = '<h2>Pilih Kucing<button class="close">✕</button></h2>';
-            if (list.length === 0) html += '<div class="empty">Tidak ada kucing</div>';
-            else html += list.map(c => `<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${sexStr(c.sex)} · ${c.ageWeeks} mgg · Sehat ${c.health}%</span></button>`).join('');
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-id]').forEach(b => {
-                b.onclick = () => { const c = S.cats.find(x => x.id === +b.dataset.id); if (c) { closeSheet(); onPick(c); } };
-            });
-        }
-        function doAction(act, c) {
-            if (act === 'feed') feedCat(c, true);
-            else if (act === 'bath') batheCat(c, true);
-            else if (act === 'toilet') toiletCat(c, true);
-            else if (act === 'play') playCat(c, true);
-            else if (act === 'vet') vetCat(c, true);
-            else if (act === 'vaccine') vaccineCat(c);
-            else if (act === 'steril') sterilizeCat(c);
-            else if (act === 'hunt') huntCat(c);
-            saveGame(); updateTopbar();
-        }
-        function doMassAction(act, list) {
-            let count = 0;
-            log(`\n=== AKSI MASSAL: ${act.toUpperCase()} (${list.length} kucing) ===`, 'head');
-            for (const c of list) {
-                if (act === 'feed') { if (feedCat(c, false)) count++; }
-                else if (act === 'bath') { if (batheCat(c, false)) count++; }
-                else if (act === 'toilet') { if (toiletCat(c, false)) count++; }
-                else if (act === 'play') { if (playCat(c, false)) count++; }
-                else if (act === 'vet') { if (vetCat(c, false)) count++; }
-            }
-            log(`→ ${count} kucing berhasil diproses.`, 'ok');
-            toast(`${count} kucing diproses`);
-        }
-        function feedCat(c, dlg) {
-            if (isNeonatal(c) && !S.eq.formula && !c.nursing) { if (dlg) log(`[!] ${c.name} neonatal butuh formula/induk`, 'err'); return false; }
-            let did = false;
-            if (c.hunger < 95 && S.food > 0) { S.food--; c.hunger = Math.min(100, c.hunger + (isKitten(c) ? 35 : 30)); c.bladder = Math.min(100, c.bladder + 15); did = true; }
-            if (c.thirst < 95 && S.water > 0) { S.water--; c.thirst = Math.min(100, c.thirst + 40); c.bladder = Math.min(100, c.bladder + 15); did = true; }
-            if (did) {
-                if (c.hunger >= 70 && c.thirst >= 70) c.health = Math.min(100, c.health + 4);
-                if (dlg) { log(`→ ${c.name} makan & minum`, 'ok'); log(`[${c.name}] "Mrrp-nyaww! Enak sekali!"`, 'dlg'); }
-            } else if (dlg) log(`[i] ${c.name} sudah kenyang`, 'info');
-            return did;
-        }
-        function batheCat(c, dlg) {
-            if (isNeonatal(c)) { c.clean = Math.min(100, c.clean + 20); if (dlg) log(`→ ${c.name} diseka kain hangat`, 'ok'); return true; }
-            if (c.clean >= 85) { if (dlg) log(`[i] Bulu ${c.name} sudah bersih`, 'info'); return false; }
-            const stressAdd = (c.origin === 'Feral') ? 18 : 8;
-            c.clean = Math.min(100, c.clean + 45);
-            c.stress = Math.min(100, c.stress + stressAdd);
-            c.health = Math.min(100, c.health + 5);
-            if (dlg) { log(`→ ${c.name} selesai mandi & grooming`, 'ok'); log(`[${c.name}] "Mrr-purr... segar!"`, 'dlg'); }
-            return true;
-        }
-        function toiletCat(c, dlg) {
-            if (S.eq.litterBoxes <= 0) { c.stress = Math.min(100, c.stress + 15); if (dlg) log(`[!] Tidak ada Litter Box`, 'err'); return false; }
-            if (S.eq.litterClean < 25) { c.stress = Math.min(100, c.stress + 10); if (dlg) log(`[!] Litter Box kotor`, 'err'); return false; }
-            c.bladder = 0;
-            S.eq.litterClean = Math.max(0, S.eq.litterClean - 3);
-            c.litter = Math.min(100, c.litter + (isKitten(c) ? 15 : 5));
-            c.stress = Math.max(0, c.stress - 8);
-            if (dlg) { log(`→ ${c.name} buang air di Litter Box`, 'ok'); }
-            return true;
-        }
-        function playCat(c, dlg) {
-            if (isNeonatal(c)) { if (dlg) log(`[!] ${c.name} masih neonatal`, 'info'); return false; }
-            const stressDrop = (c.temperament.primary === 'Shy') ? 10 : 16;
-            c.stress = Math.max(0, c.stress - stressDrop);
-            const trustGain = (c.temperament.primary === 'Affectionate') ? 10 : 6;
-            c.trust = Math.min(maxTrustCap(c), c.trust + trustGain);
-            if (S.eq.toys > 0 && c.energy >= 20) {
-                c.energy -= 12;
-                const sg = (c.temperament.primary === 'Active' || c.temperament.primary === 'Hunter') ? 7 : 4;
-                c.hunt = Math.min(100, c.hunt + sg);
-                if (dlg) { log(`→ Main & sosialisasi ${c.name}`, 'ok'); log(`[${c.name}] "Mrr-lompat! Seru banget!"`, 'dlg'); }
-            } else {
-                if (dlg) { log(`→ Mengelus lembut ${c.name}`, 'ok'); log(`[${c.name}] "Purrrrr... aku suka dielus."`, 'dlg'); }
-            }
-            return true;
-        }
-        function vetCat(c, dlg) {
-            if (c.health >= 90 && c.stress <= 25) { if (dlg) log(`[i] ${c.name} sudah sehat`, 'info'); return false; }
-            if (S.med > 0) S.med--;
-            else if (!S.cheatCoins && S.money < 50) { if (dlg) log(`[!] Koin/obat kurang`, 'err'); return false; }
-            else if (!S.cheatCoins) S.money -= 50;
-            c.health = Math.min(100, c.health + 35);
-            c.stress = Math.max(0, c.stress - 8);
-            if (dlg) { log(`→ Check-Up ${c.name} selesai! Sehat: ${c.health}%`, 'ok'); log(`[${c.name}] "Mrr-meow... badanku lebih kuat!"`, 'dlg'); }
-            return true;
-        }
-        // v3.3: Vaksinasi
-        function vaccineCat(c) {
-            if (c.vaccinated) { log(`[i] ${c.name} sudah divaksin.`, 'info'); return; }
-            if (c.ageWeeks < 8) { log(`[!] Usia ${c.name} < 8 minggu, belum waktunya vaksin.`, 'err'); return; }
-            if (!S.cheatCoins && S.money < 90) { log(`[!] Uang tidak cukup (butuh 90 koin).`, 'err'); return; }
-            if (!S.cheatCoins) S.money -= 90;
-            c.vaccinated = true;
-            c.health = Math.min(100, c.health + 10);
-            log(`→ ${c.name} berhasil divaksin! (+10 health, perlindungan seumur hidup)`, 'ok');
-            log(`[Kamu] "Selesai vaksinnya, ${c.name}. Perlindungan ekstra buat kamu."`, 'dlg');
-            log(`[${c.name}] "Meow~ siap menjaga kesehatan!"`, 'dlg');
-        }
-        // v3.3: Sterilisasi
-        function sterilizeCat(c) {
-            if (c.neutered) { log(`[!] ${c.name} sudah disterilisasi.`, 'info'); return; }
-            if (c.ageWeeks < 20) { log(`[!] Usia terlalu muda untuk sterilisasi (< 20 minggu).`, 'err'); return; }
-            if (c.pregnant || c.nursing) { log(`[!] Tidak bisa sterilisasi saat hamil/menyusui.`, 'err'); return; }
-            const cost = c.sex === 'Female' ? 140 : 100;
-            if (!S.cheatCoins && S.money < cost) { log(`[!] Uang kurang (biaya: ${cost} koin).`, 'err'); return; }
-            if (!S.cheatCoins) S.money -= cost;
-            c.neutered = true;
-            c.inHeat = false;
-            c.health = Math.max(10, c.health - 10);
-            c.stress = Math.min(100, c.stress + 15);
-            c.trust = Math.min(maxTrustCap(c), c.trust + 8);
-            log(`→ ${c.name} disterilisasi (-${cost} koin).`, 'ok');
-            log(`[Kamu] "Istirahat yang cukup ya ${c.name}, kamu aman dan disayang."`, 'dlg');
-            log(`[${c.name}] "Purr... terima kasih sudah merawatku."`, 'dlg');
-        }
+    <div class="cat-card" style="cursor:default"><div class="meta">Milikmu: ${owned.length} · Kitten: ${kittens.length} · Mangsa: ${S.prey}</div></div>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>handleAction(b.dataset.act));
+}
+function handleAction(act) {
+  const owned = S.cats.filter(isOwned);
+  if (['feed','bath','toilet','play','vet','hunt','vaccine','steril'].includes(act)) {
+    if (owned.length===0) { toast('Tidak ada kucing Milikmu'); return; }
+    showCatPickerWithAll(owned, act);
+  } else if (act==='kitten') {
+    const kittens = S.cats.filter(c => isKitten(c));
+    if (kittens.length===0) { toast('Tidak ada kitten'); return; }
+    showCatPicker(kittens, c=>showKittenRoleplay(c));
+  } else if (act==='rename') {
+    if (owned.length===0) { toast('Tidak ada kucing Milikmu'); return; }
+    showCatPicker(owned, c=>showRenameDialog(c));
+  } else if (act==='rescue') showRescuePicker();
+  else if (act==='breed') showBreedPicker();
+  else if (act==='fight') showFightPicker();
+  else if (act==='boost') showBoostPicker();
+  else if (act==='cure') {
+    const sick = S.cats.filter(c=>isOwned(c)&&c.disease);
+    if (sick.length===0) { showSheet('<h2>Sembuhkan</h2><div class="empty">Tidak ada kucing sakit.</div>'); return; }
+    showCatPicker(sick, c=>showCurePicker(c));
+  }
+}
+function showCatPickerWithAll(list, act) {
+  const canMass = ['feed','bath','toilet','play','vet'].includes(act);
+  let html = '<h2>Pilih Kucing<button class="close">✕</button></h2>';
+  if (canMass) html += `<button class="btn success" data-all="1">🐾 SEMUA (${list.length})</button>`;
+  html += list.map(c=>`<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${sexStr(c.sex)} · ${c.ageWeeks} mgg · Sehat ${c.health}%</span></button>`).join('');
+  showSheet(html);
+  if (canMass) $('sheet').querySelector('button[data-all]').onclick = ()=>{closeSheet();openTab('actions');doMassAction(act,list);saveGame();updateTopbar();};
+  $('sheet').querySelectorAll('button[data-id]').forEach(b=>{b.onclick=()=>{const c=S.cats.find(x=>x.id===+b.dataset.id);if(c){closeSheet();openTab('actions');doAction(act,c);}};});
+}
+function showCatPicker(list, onPick) {
+  let html = '<h2>Pilih Kucing<button class="close">✕</button></h2>';
+  if (list.length===0) html += '<div class="empty">Tidak ada kucing</div>';
+  else html += list.map(c=>`<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${sexStr(c.sex)} · ${c.ageWeeks} mgg</span></button>`).join('');
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-id]').forEach(b=>{b.onclick=()=>{const c=S.cats.find(x=>x.id===+b.dataset.id);if(c){closeSheet();onPick(c);}};});
+}
+function doAction(act, c) {
+  if (act==='feed') feedCat(c, true);
+  else if (act==='bath') batheCat(c, true);
+  else if (act==='toilet') toiletCat(c, true);
+  else if (act==='play') playCat(c, true);
+  else if (act==='vet') vetCat(c, true);
+  else if (act==='vaccine') vaccineCat(c);
+  else if (act==='steril') sterilizeCat(c);
+  else if (act==='hunt') huntCat(c);
+  checkAchievements(); saveGame(); updateTopbar();
+}
+function doMassAction(act, list) {
+  let count = 0;
+  for (const c of list) {
+    if (act==='feed') { if (feedCat(c, false)) count++; }
+    else if (act==='bath') { if (batheCat(c, false)) count++; }
+    else if (act==='toilet') { if (toiletCat(c, false)) count++; }
+    else if (act==='play') { if (playCat(c, false)) count++; }
+    else if (act==='vet') { if (vetCat(c, false)) count++; }
+  }
+  log(`→ ${count} kucing diproses`, 'ok'); toast(`${count} kucing diproses`);
+  checkAchievements();
+}
+function feedCat(c, dlg) {
+  if (isNeonatal(c)&&!S.eq.formula&&!c.nursing) { if (dlg) log(`[!] ${c.name} neonatal butuh formula`, 'err'); return false; }
+  let did=false;
+  if (c.hunger<95 && S.food>0) { S.food--; c.hunger=Math.min(100,c.hunger+(isKitten(c)?35:30)); c.bladder=Math.min(100,c.bladder+15); did=true; }
+  if (c.thirst<95 && S.water>0) { S.water--; c.thirst=Math.min(100,c.thirst+40); c.bladder=Math.min(100,c.bladder+15); did=true; }
+  if (did) {
+    c.statCared++;
+    c.bondWithOwner = Math.min(100, (c.bondWithOwner||0) + 3);
+    if (c.hunger>=70&&c.thirst>=70) c.health=Math.min(100,c.health+4);
+    if (dlg) {
+      log(`[Kamu] "Ini makanan dan air segar buat kamu, ${c.name}."`, 'dlg');
+      log(`[${c.name}] "${getFeedDialog(c)}"`, 'dlg');
+      log(`→ ${c.name} makan & minum. Bond +3.`, 'ok');
+    }
+  } else if (dlg) log(`[i] ${c.name} sudah kenyang`, 'info');
+  return did;
+}
+function getFeedDialog(c) {
+  const d = {
+    'Shy': [`Mrrp... terima kasih...`, `A-aku... makan pelan-pelan...`],
+    'Active': [`Mrrp-nyaww! Enak sekali!`, `Makan! Makan! Makan!`],
+    'Affectionate': [`Purrr... terima kasih, aku mencintaimu!`, `Mmm... kamu yang memberiku makan...`],
+    'Hunter': [`Aroma mangsa... cukup untuk bertahan.`, `Aku makan. Terima kasih.`]
+  };
+  const list = d[c.temperament.primary] || d['Affectionate'];
+  return list[Math.floor(Math.random()*list.length)];
+}
+function batheCat(c, dlg) {
+  if (isNeonatal(c)) { c.clean=Math.min(100,c.clean+20); return true; }
+  if (c.clean>=85) { if (dlg) log(`[i] Bulu ${c.name} sudah bersih`, 'info'); return false; }
+  const stressAdd = (c.origin==='Feral')?18:8;
+  c.clean=Math.min(100,c.clean+45); c.stress=Math.min(100,c.stress+stressAdd); c.health=Math.min(100,c.health+5);
+  c.statCared++;
+  if (dlg) {
+    if (c.origin === 'Feral') {
+      log(`[${c.name}] "HISS! AIR! AIR! AKU BENCI AIR!"`, 'dlg');
+    } else {
+      log(`[${c.name}] "Mrr... sejuk... bersih..."`, 'dlg');
+    }
+    log(`→ ${c.name} mandi & grooming.`, 'ok');
+  }
+  return true;
+}
+function toiletCat(c, dlg) {
+  if (S.eq.litterBoxes<=0) { c.stress=Math.min(100,c.stress+15); return false; }
+  if (S.eq.litterClean<25) { c.stress=Math.min(100,c.stress+10); return false; }
+  c.bladder=0; S.eq.litterClean=Math.max(0,S.eq.litterClean-3);
+  c.litter=Math.min(100,c.litter+(isKitten(c)?15:5)); c.stress=Math.max(0,c.stress-8);
+  c.statCared++;
+  return true;
+}
+function playCat(c, dlg) {
+  if (isNeonatal(c)) return false;
+  const stressDrop = (c.temperament.primary==='Shy')?10:16;
+  c.stress=Math.max(0,c.stress-stressDrop);
+  const trustGain = (c.temperament.primary==='Affectionate')?10:6;
+  c.trust=Math.min(maxTrustCap(c),c.trust+trustGain);
+  if (S.eq.toys>0&&c.energy>=20) {
+    c.energy-=12;
+    const sg = (c.temperament.primary==='Active'||c.temperament.primary==='Hunter')?7:4;
+    c.hunt=Math.min(100,c.hunt+sg);
+  }
+  c.statCared++;
+  if (dlg) log(`→ Main & sosialisasi ${c.name}.`, 'ok');
+  return true;
+}
+function vetCat(c, dlg) {
+  if (c.health>=90&&c.stress<=25&&!c.disease) return false;
+  if (S.med>0) S.med--;
+  else if (!S.cheatCoins && S.money<50) return false;
+  else if (!S.cheatCoins) S.money-=50;
+  c.health=Math.min(100,c.health+35);
+  c.stress=Math.max(0,c.stress-8);
+  c.statCared++;
+  if (dlg) log(`→ Check-Up ${c.name}: Sehat ${c.health}%`, 'ok');
+  return true;
+}
+function vaccineCat(c) {
+  if (c.vaccinated) { log(`[i] ${c.name} sudah divaksin.`, 'info'); return; }
+  if (c.ageWeeks < 8) { log(`[!] ${c.name} < 8 mgg.`, 'err'); return; }
+  if (!S.cheatCoins && S.money < 90) { log(`[!] Butuh 90 koin.`, 'err'); return; }
+  if (!S.cheatCoins) S.money -= 90;
+  c.vaccinated=true; c.health=Math.min(100,c.health+10); S.stats.vaccinated++;
+  log(`→ ${c.name} divaksin!`, 'ok');
+}
+function sterilizeCat(c) {
+  if (c.neutered) return;
+  if (c.ageWeeks < 20) return;
+  if (c.pregnant || c.nursing) return;
+  const cost = c.sex==='Female' ? 140 : 100;
+  if (!S.cheatCoins && S.money < cost) return;
+  if (!S.cheatCoins) S.money -= cost;
+  c.neutered=true; c.inHeat=false; c.health=Math.max(10,c.health-10); c.stress=Math.min(100,c.stress+15);
+  log(`→ ${c.name} disterilisasi (-${cost} koin)`, 'ok');
+}
+function huntCat(c) {
+  if (isKitten(c)) return false;
+  if (c.pregnant || c.nursing) return false;
+  if (c.energy < 30 || c.hunger < 25 || c.thirst < 25 || c.health < 35) return false;
+  if (S.prey <= 0) return false;
+  c.energy -= 25; c.hunger = Math.max(0, c.hunger-15); c.thirst = Math.max(0, c.thirst-18);
+  c.clean = Math.max(0, c.clean-15); S.prey = Math.max(0, S.prey-1);
+  c.statHuntTotal++;
+  const originBonus = (c.origin==='Feral')?25:(c.origin==='Stray'?12:-5);
+  const tempBonus = (c.temperament.primary==='Hunter'||c.temperament.secondary==='Hunter')?12:0;
+  const chance = Math.max(10, Math.min(92, c.hunt + originBonus + tempBonus - Math.floor(c.stress/4)));
+  if (Math.random()*100 <= chance) {
+    const caughtFood = (c.origin==='Feral')?2:1;
+    S.food += caughtFood; if (!S.cheatCoins) S.money += 20;
+    c.hunt = Math.min(100, c.hunt+4); c.statHuntWins++; S.stats.huntWins++;
+    log(`→ ${c.name} sukses berburu!`, 'ok');
+    return true;
+  } else {
+    let injury = (c.origin==='Feral')?8:14;
+    if (c.eternal) injury = 0;
+    c.health = Math.max(5, c.health-injury);
+    c.stress = Math.min(100, c.stress+12);
+    log(`→ ${c.name} gagal berburu${injury>0?` (-${injury} sehat)`:''}`, injury>0?'err':'info');
+    return false;
+  }
+}
+function showCurePicker(c) {
+  const dis = DISEASES[c.disease]; if (!dis) return;
+  const cost = dis.cure;
+  const html = `<h2>Sembuhkan ${escapeHtml(c.name)}<button class="close">✕</button></h2>
+    <div class="cat-card" style="cursor:default"><div class="meta">${dis.name} · Biaya: ${cost}</div></div>
+    <button class="btn success" data-cure="1">💊 Sembuhkan</button>
+    <button class="btn" data-cure="2">Batal</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-cure]').forEach(b=>b.onclick=()=>{
+    if (b.dataset.cure==='2') { closeSheet(); return; }
+    if (!S.cheatCoins && S.money < cost) { toast('Koin kurang'); return; }
+    if (!S.cheatCoins) S.money -= cost;
+    c.disease = null; c.diseaseWeeks = 0; c.health = Math.min(100, c.health+20); S.stats.cured++;
+    closeSheet(); openTab('cats');
+    log(`→ ${c.name} disembuhkan!`, 'ok');
+    saveGame(); updateTopbar(); checkAchievements();
+  });
+}
+function showRenameDialog(c) {
+  let html = `<h2>Rename <button class="close">✕</button></h2>
+    <input type="text" id="rename-input" value="${escapeHtml(c.name)}" maxlength="20">
+    <button class="btn success" id="rename-save">✓</button>
+    <button class="btn" id="rename-cancel">Batal</button>`;
+  showSheet(html);
+  $('rename-save').onclick = ()=>{
+    const nn = $('rename-input').value.trim();
+    if (nn) { c.name = nn; closeSheet(); openTab('cats'); log(`→ ${nn}`, 'ok'); saveGame(); }
+  };
+  $('rename-cancel').onclick = closeSheet;
+}
 
-        // ==================== BERBURU ====================
-        function huntCat(c) {
-            if (isKitten(c)) { log(`[!] ${c.name} masih kitten.`, 'err'); return false; }
-            if (c.pregnant || c.nursing) { log(`[!] ${c.name} sedang hamil/menyusui.`, 'err'); return false; }
-            if (c.energy < 30 || c.hunger < 25 || c.thirst < 25 || c.health < 35) { log(`[!] ${c.name} belum fit.`, 'err'); return false; }
-            if (S.prey <= 0) { log(`[!] Mangsa habis.`, 'err'); return false; }
-            c.energy -= 25; c.hunger = Math.max(0, c.hunger - 15); c.thirst = Math.max(0, c.thirst - 18);
-            c.clean = Math.max(0, c.clean - 15); S.prey = Math.max(0, S.prey - 1);
-            const originBonus = (c.origin === 'Feral') ? 25 : (c.origin === 'Stray' ? 12 : -5);
-            const tempBonus = (c.temperament.primary === 'Hunter' || c.temperament.secondary === 'Hunter') ? 12 : 0;
-            const chance = Math.max(10, Math.min(92, c.hunt + originBonus + tempBonus - Math.floor(c.stress / 4)));
-            log(`[Kamu] "Ayo ${c.name}, tunjukkan kemampuan berburumu!"`, 'dlg');
-            if (Math.random() * 100 <= chance) {
-                const caughtFood = (c.origin === 'Feral') ? 2 : 1;
-                const saleBonus = (c.origin === 'Domestic') ? 10 : 20;
-                S.food += caughtFood; S.water = Math.min(999, S.water + 1);
-                if (!S.cheatCoins) S.money += saleBonus;
-                c.hunt = Math.min(100, c.hunt + 4);
-                log(`→ ${c.name} sukses berburu! +${caughtFood} makanan${S.cheatCoins ? '' : `, +${saleBonus} koin`}.`, 'ok');
-                log(`[${c.name}] "Mrr-nyam! Hasil tangkapan buat koloni!"`, 'dlg');
-                return true;
-            } else {
-                let injury = (c.origin === 'Feral') ? 8 : 14;
-                if (c.eternal) injury = 0;
-                c.health = Math.max(5, c.health - injury);
-                c.stress = Math.min(100, c.stress + 12);
-                log(`→ ${c.name} gagal berburu${injury > 0 ? ` (-${injury} sehat)` : ''}.`, injury > 0 ? 'err' : 'info');
-                log(`[${c.name}] "Hiss-meow... mangsanya lolos."`, 'dlg');
-                return false;
-            }
-        }
+// ==================== RESCUE/BREED/BOOST/FIGHT (keep v3.5 versions) ====================
+function showRescuePicker() {
+  const cost = 45;
+  let html = `<h2>Rescue<button class="close">✕</button></h2>
+    <div class="cat-card" style="cursor:default"><div class="meta">Biaya: ${cost}${S.cheatCoins?' (CHEAT)':''}</div></div>
+    <button class="btn primary" data-rescue="1">🐈 Liar Dewasa</button>
+    <button class="btn primary" data-rescue="2">🐱 Anak Yatim</button>
+    <button class="btn primary" data-rescue="3">👩‍👧 Induk + Anak</button>
+    <button class="btn primary" data-rescue="4">👨‍👩‍👧‍👦 Keluarga</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-rescue]').forEach(b=>b.onclick=()=>{
+    if (!S.cheatCoins && S.money < cost) { toast('Koin kurang'); return; }
+    if (!S.cheatCoins) S.money -= cost;
+    closeSheet(); openTab('actions');
+    doRescue(+b.dataset.rescue);
+  });
+}
+function doRescue(mode) {
+  const allColors = ALL_COLORS;
+  const allBreeds = ALL_BREEDS;
+  log(`\n=== RESCUE ===`, 'head');
+  if (mode === 1) {
+    const sx = pickSex(), col = allColors[Math.floor(Math.random()*allColors.length)], brd = allBreeds[Math.floor(Math.random()*allBreeds.length)];
+    const id = S.nextId++;
+    const cat = makeCat(id, 'Wild-'+id, sx, 'Feral', col, 48, id, brd);
+    S.cats.push(cat); S.stats.rescued++;
+    offerAdoption(cat, 'liar');
+  } else if (mode === 2) {
+    const count = 2 + Math.floor(Math.random()*2);
+    const kids = [];
+    for (let i=0;i<count;i++) {
+      const sx = pickSex(), col = allColors[Math.floor(Math.random()*allColors.length)];
+      const id = S.nextId++;
+      const kid = makeCat(id, 'Kit-'+id, sx, 'Stray', col, 2, i+1, 'Mixed');
+      S.cats.push(kid); kids.push(kid); S.stats.rescued++;
+    }
+    showBatchAdoption(kids);
+  } else if (mode === 3) {
+    const momId = S.nextId++;
+    const mom = makeCat(momId, 'Bella-'+momId, 'Female', 'Stray', allColors[Math.floor(Math.random()*24)], 42, 1, 'Mixed');
+    mom.nursing = true; mom.nursingLeft = 5;
+    S.cats.push(mom); S.stats.rescued++;
+    const count = 2 + Math.floor(Math.random()*2);
+    const kids = [];
+    const emptySire = {x1:'o',x2:' ',agouti:true,diluted:false,whiteSpotting:false,dominantWhite:false,smoke:false,usePreset:false};
+    const emptySireTemp = {primary:'Active',secondary:'Affectionate'};
+    for (let i=0;i<count;i++) {
+      const sx = pickSex();
+      const geno = inheritGenotype(sx, emptySire, mom.genotype);
+      const col = phenotypeFromGenotype(sx, geno);
+      const temp = inheritTemperament(emptySireTemp, mom.temperament, false);
+      const id = S.nextId++;
+      const kid = makeCat(id, 'Kit-'+id, sx, 'Stray', col, 2, i+1, 'Mixed');
+      kid.genotype=geno; kid.temperament=temp; kid.mother=mom.name; kid.motherId=mom.id;
+      S.cats.push(kid); kids.push(kid); S.stats.rescued++;
+    }
+    showBatchAdoption([mom,...kids]);
+  } else if (mode === 4) {
+    const momId = S.nextId++, dadId = S.nextId++;
+    const mom = makeCat(momId, 'Luna-'+momId, 'Female', 'Stray', allColors[Math.floor(Math.random()*24)], 45, 2, 'Mixed');
+    mom.nursing = true; mom.nursingLeft = 5;
+    const dad = makeCat(dadId, 'Max-'+dadId, 'Male', 'Feral', allColors[Math.floor(Math.random()*24)], 52, 3, 'Mixed');
+    S.cats.push(mom); S.cats.push(dad); S.stats.rescued += 2;
+    const count = 2 + Math.floor(Math.random()*2);
+    const kids = [];
+    for (let i=0;i<count;i++) {
+      const sx = pickSex();
+      const geno = inheritGenotype(sx, dad.genotype, mom.genotype);
+      const col = phenotypeFromGenotype(sx, geno);
+      const temp = inheritTemperament(dad.temperament, mom.temperament, false);
+      const id = S.nextId++;
+      const kid = makeCat(id, 'Kit-'+id, sx, 'Stray', col, 2, i+1, 'Mixed');
+      kid.genotype=geno; kid.temperament=temp; kid.mother=mom.name; kid.motherId=mom.id; kid.father=dad.name; kid.fatherId=dad.id;
+      S.cats.push(kid); kids.push(kid); S.stats.rescued++;
+    }
+    showBatchAdoption([mom,dad,...kids]);
+  }
+  checkAchievements(); saveGame(); updateTopbar();
+  if (document.querySelector('#navbar button.active')?.dataset.tab==='cats') renderCats();
+}
+function pickSex(){return Math.random()<.5?'Male':'Female';}
+function offerAdoption(c, asal) {
+  showSheet(`<h2>Adopsi?</h2>
+    <div class="cat-card" style="cursor:default"><div class="name">${escapeHtml(c.name)}</div>
+      <div class="meta">${sexStr(c.sex)} · ${colorStr(c.color)} · ${breedStr(c.breed)}</div></div>
+    <button class="btn success" data-a="1">✅ Adopsi</button>
+    <button class="btn" data-a="2">🕊️ Biarkan liar</button>`);
+  $('sheet').querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{
+    closeSheet();
+    if (b.dataset.a==='1') {
+      c.origin='Domestic';
+      if (c.temperament.primary==='Affectionate') c.trust=Math.min(maxTrustCap(c),c.trust+10);
+      c.stress=Math.max(0,c.stress-10);
+      c.bondWithOwner = 20;
+      S.stats.adopted++;
+      log(`→ [ADOPTI] ${c.name}`, 'ok');
+    }
+  });
+  saveGame(); updateTopbar();
+}
+function showBatchAdoption(list) {
+  let html = `<h2>Adopsi ${list.length} Kucing?</h2>
+    <div class="cat-card" style="cursor:default"><div class="meta">${list.map(k=>k.name).join(', ')}</div></div>
+    <button class="btn success" data-a="all">✅ Semua</button>
+    <button class="btn" data-a="none">🕊️ Biarkan liar</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{
+    closeSheet();
+    if (b.dataset.a==='all') {
+      list.forEach(k=>{k.origin='Domestic';k.stress=Math.max(0,k.stress-10);k.bondWithOwner=20;});
+      S.stats.adopted += list.length;
+      log(`→ [ADOPTI] ${list.length} kucing jadi Milikmu!`, 'ok');
+    }
+  });
+  saveGame(); updateTopbar();
+}
+function showBreedPicker() {
+  const owned = S.cats.filter(isOwned);
+  if (owned.length<2) { toast('Butuh 2 kucing Milikmu'); return; }
+  const females = owned.filter(c=>c.sex==='Female' && c.inHeat && !c.neutered && c.ageWeeks>=26 && c.ageWeeks<=468 && c.health>=65);
+  if (females.length===0) { showSheet('<h2>Kawin</h2><div class="empty">Tidak ada betina birahi.</div>'); return; }
+  let html = '<h2>Pilih Betina<button class="close">✕</button></h2>';
+  html += females.map(f=>`<button class="btn" data-id="${f.id}">${escapeHtml(f.name)} <span class="sub">#${f.id}</span></button>`).join('');
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{
+    const f = S.cats.find(x=>x.id===+b.dataset.id);
+    const males = owned.filter(m=>m.sex==='Male' && !m.neutered && m.ageWeeks>=26 && m.ageWeeks<=468 && m.health>=65 && m.id!==f.id);
+    if (males.length===0) { toast('Tidak ada jantan eligible'); return; }
+    let h2 = `<h2>Pilih Jantan<button class="close">✕</button></h2>`;
+    h2 += males.map(m=>`<button class="btn primary" data-id="${m.id}">${escapeHtml(m.name)} <span class="sub">#${m.id}</span></button>`).join('');
+    showSheet(h2);
+    $('sheet').querySelectorAll('button[data-id]').forEach(bb=>bb.onclick=()=>{
+      const m = S.cats.find(x=>x.id===+bb.dataset.id);
+      closeSheet(); openTab('actions');
+      // Breed: roll simple (skip roleplay untuk keringkasan mobile; C++ punya roleplay)
+      const chance = 55 + Math.floor(Math.random()*40);
+      if (Math.random()*100 < chance) {
+        f.pregnant=true; f.gestation=0; f.inHeat=false; f.mateId=m.id; f.mateName=m.name;
+        log(`[♥] ${f.name} HAMIL dari ${m.name}!`, 'ok');
+      } else {
+        log(`[!] Gagal (${chance}%)`, 'err');
+      }
+      saveGame(); updateTopbar();
+    });
+  });
+}
+function showBoostPicker() {
+  const cands = S.cats.filter(c=>c.sex==='Female'&&!c.neutered&&c.ageWeeks>=24&&c.ageWeeks<=468&&c.health>=60&&!c.pregnant&&!c.nursing&&!c.inHeat);
+  if (cands.length===0) { showSheet('<h2>Boost</h2><div class="empty">Tidak ada kandidat</div>'); return; }
+  let html = '<h2>Boost Birahi<button class="close">✕</button></h2>';
+  html += cands.map(c=>`<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id}</span></button>`).join('');
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{
+    const t = S.cats.find(x=>x.id===+b.dataset.id);
+    if (!S.cheatCoins && S.money<40) { toast('Koin kurang'); return; }
+    if (!S.cheatCoins) S.money-=40;
+    t.inHeat=true; t.stress=Math.min(100,t.stress+10);
+    closeSheet(); openTab('actions');
+    log(`→ ${t.name} birahi!`, 'ok');
+    saveGame(); updateTopbar();
+  });
+}
+function showFightPicker() {
+  let html = '<h2>Pilih Mode Duel<button class="close">✕</button></h2>';
+  html += '<button class="btn danger" data-mode="1">⚔️ Milikmu vs Milikmu (Roleplay)</button>';
+  html += '<button class="btn danger" data-mode="2">⚔️ Milikmu vs Liar (Roleplay)</button>';
+  html += '<button class="btn" data-mode="3">👀 Liar vs Liar (Tonton)</button>';
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-mode]').forEach(b=>b.onclick=()=>{
+    const mode=b.dataset.mode;
+    if (mode==='1') {
+      const owned = S.cats.filter(isOwned);
+      if (owned.length<2) { toast('Butuh 2 kucing'); return; }
+      showCatPicker(owned, a=>showCatPicker(owned.filter(x=>x.id!==a.id), bb=>{closeSheet();openTab('actions');roleplayDuel(a,bb);}));
+    } else if (mode==='2') {
+      const owned = S.cats.filter(isOwned);
+      const wild = S.cats.find(c=>!isOwned(c));
+      if (!wild) { toast('Tidak ada liar'); return; }
+      showCatPicker(owned, a=>{closeSheet();openTab('actions');roleplayDuel(a,wild);});
+    } else {
+      const wilds = S.cats.filter(c=>!isOwned(c));
+      if (wilds.length<2) { toast('Butuh 2 liar'); return; }
+      closeSheet(); openTab('actions');
+      const a = wilds[0], b = wilds[1];
+      log(`[DUEL] ${a.name} vs ${b.name} (liar vs liar)`, 'head');
+      const pa = a.hunt + (a.temperament.primary==='Hunter'?25:0);
+      const pb = b.hunt + (b.temperament.primary==='Hunter'?25:0);
+      const win = Math.random() * (pa+pb) < pa ? a : b;
+      const lose = win.id === a.id ? b : a;
+      if (Math.random() < 0.2 && !lose.eternal) {
+        killCat(lose, `duel liar vs liar melawan ${win.name}`, 'killedByCat');
+        log(`💀 ${lose.name} MATI!`, 'err');
+      } else {
+        lose.health = Math.max(5, lose.health - 15);
+        log(`→ ${win.name} menang. ${lose.name} luka.`, 'ok');
+      }
+      saveGame(); updateTopbar();
+    }
+  });
+}
 
-        // ==================== RESCUE ====================
-        function showRescuePicker() {
-            const cost = 45;
-            let html = `<h2>Rescue Kucing Liar & Anak Kucing<button class="close">✕</button></h2>`;
-            html += `<div class="cat-card" style="cursor:default"><div class="meta">Biaya: ${cost} koin${S.cheatCoins ? ' (CHEAT: gratis)' : ''} · Koin: ${S.cheatCoins ? '∞' : S.money}</div></div>`;
-            html += `<button class="btn primary" data-rescue="1">🐈 Kucing Liar / Stray Dewasa<span class="sub">1 kucing dewasa (48 mgg)</span></button>`;
-            html += `<button class="btn primary" data-rescue="2">🐱 Anak Kucing Yatim<span class="sub">2-3 anak (2 mgg, tanpa induk)</span></button>`;
-            html += `<button class="btn primary" data-rescue="3">👩‍👧 Induk + Anak-anak<span class="sub">1 induk menyusui + 2-3 anak</span></button>`;
-            html += `<button class="btn primary" data-rescue="4">👨‍👩‍👧‍👦 Keluarga Lengkap<span class="sub">Ibu + Ayah + 2-3 anak</span></button>`;
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-rescue]').forEach(b => b.onclick = () => {
-                if (!S.cheatCoins && S.money < cost) { toast(`Koin kurang (butuh ${cost})`); return; }
-                if (!S.cheatCoins) S.money -= cost;
-                closeSheet();
-                const mode = +b.dataset.rescue;
-                openTab('actions');
-                doRescue(mode);
-            });
+// ==================== TIME ====================
+function renderTime() {
+  let html = `<h2>Kalender & Waktu<button class="close">✕</button></h2>
+    <div class="cat-card" style="cursor:default">
+      <div class="name">${fmtDate(S.weeks)} · ${seasonIcon()} ${currentSeason()}</div>
+      <div class="meta">Cuaca: ${S.weather}</div>
+      <div class="meta">Populasi: ${S.cats.length} · Mangsa: ${S.prey}</div>
+    </div>
+    <button class="btn primary" data-adv="1">⏭️ +1 Minggu</button>
+    <button class="btn primary" data-adv="4">⏭️ +1 Bulan</button>
+    <button class="btn primary" data-adv="48">⏭️ +1 Tahun</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-adv]').forEach(b=>b.onclick=()=>{closeSheet();advanceTime(+b.dataset.adv);});
+}
+function advanceTime(weeks) {
+  const isMulti = weeks>1; let deaths = 0;
+  for (let step=0;step<weeks;step++) {
+    if (isMulti) autoMaintain();
+    S.weeks++;
+    S.prey = Math.min(30, S.prey + (currentSeason()==='Summer'?5:3));
+    const births = [];
+    const fallbackMale = S.cats.find(c=>c.sex==='Male'&&!c.neutered);
+    const survivors = [];
+    for (const c of S.cats) {
+      const sire = c.mateId!==-1 ? S.cats.find(x=>x.id===c.mateId) : fallbackMale;
+      const reason = advanceWeek(c, sire||fallbackMale, births, isMulti);
+      if (reason) { deaths++; S.stats.deaths++; S.fallen.push({...c, cause:reason, died:fmtDate(S.weeks)}); }
+      else survivors.push(c);
+    }
+    S.cats = survivors;
+    for (const ev of births) processBirth(ev, isMulti);
+  }
+  saveGame(); updateTopbar();
+  const activeTab = document.querySelector('#navbar button.active')?.dataset.tab || 'time';
+  openTab(activeTab);
+  if (isMulti) { log(`→ +${weeks} mgg. Pop: ${S.cats.length}${deaths?` (${deaths} mati)`:''}`, 'ok'); }
+  else { log(`=== ${fmtDate(S.weeks)} ===`, 'head'); log(`Pop: ${S.cats.length}${deaths?` (${deaths} mati)`:''}`, 'ok'); }
+}
+function autoMaintain() {
+  if (S.eq.litterClean<40 && (S.cheatCoins||S.money>=20)) { if(!S.cheatCoins)S.money-=20; S.eq.litterClean=100; }
+  for (const c of S.cats) {
+    if (!isOwned(c)) continue;
+    const neonateNoFormula = isNeonatal(c)&&!S.eq.formula&&!c.nursing;
+    if (c.hunger<55&&S.food>0&&!neonateNoFormula) { S.food--; c.hunger=Math.min(100,c.hunger+40); }
+    if (c.thirst<55&&S.water>0&&!neonateNoFormula) { S.water--; c.thirst=Math.min(100,c.thirst+45); }
+    if (c.health<60&&S.med>0) { S.med--; c.health=Math.min(100,c.health+40); c.stress=Math.max(0,c.stress-8); }
+    if (c.clean<50&&!isNeonatal(c)) { c.clean=Math.min(100,c.clean+40); c.stress=Math.min(100,c.stress+4); }
+    if (c.stress>60) { c.stress=Math.max(0,c.stress-12); }
+    if (c.bladder>=60&&S.eq.litterBoxes>0&&S.eq.litterClean>=25) { c.bladder=10; S.eq.litterClean=Math.max(0,S.eq.litterClean-3); }
+  }
+}
+function advanceWeek(c, sire, births, quiet) {
+  c.ageWeeks++; c.weeksCheckup++; c.statLifetimeWeeks++;
+  const stressed = c.stress>=60;
+  c.hunger = Math.max(0, c.hunger-(isKitten(c)?28:(c.neutered?18:22)));
+  c.thirst = Math.max(0, c.thirst-(isKitten(c)?30:24));
+  c.bladder = Math.min(100, c.bladder+35);
+  c.clean = Math.max(0, c.clean-(c.origin==='Feral'?14:8));
+  if (c.disease) {
+    c.diseaseWeeks++;
+    const dis = DISEASES[c.disease];
+    if (dis) {
+      c.health = Math.max(0, c.health - dis.healthDrain);
+      if (c.diseaseWeeks >= dis.healWeeks && Math.random()<0.5) { c.disease=null; c.diseaseWeeks=0; }
+      if (dis.contagious) {
+        for (const other of S.cats) {
+          if (other.id===c.id||other.disease) continue;
+          if (!isOwned(other) || other.vaccinated || other.eternal) continue;
+          if (Math.random()<0.08) { other.disease = c.disease; other.diseaseWeeks=0; other.statSickCount++; }
         }
-        function pickRandomColor() {
-            const colors = ['Orange', 'Calico', 'Black', 'White', 'Tortoiseshell', 'Tabby', 'Gray', 'Bicolor', 'Cream', 'Smoke', 'Tuxedo', 'Lilac', 'Cinnamon', 'Russet', 'SilverTabby', 'Amber'];
-            return colors[Math.floor(Math.random() * colors.length)];
-        }
-        function pickRandomSex() { return Math.random() < .5 ? 'Male' : 'Female'; }
-        function offerAdoption(c, asal) {
-            return new Promise(resolve => {
-                showSheet(`<h2>Adopsi?</h2>
-      <div class="cat-card" style="cursor:default">
-        <div class="name">${escapeHtml(c.name)}</div>
-        <div class="meta">${sexStr(c.sex)} · ${colorStr(c.color)} · ${c.ageWeeks} mgg · ${originStr(c.origin)}</div>
-        <div class="meta">Berhasil diselamatkan dari kondisi ${asal}.</div>
-      </div>
-      <button class="btn success" data-a="1">✅ Adopsi jadi Milikmu</button>
-      <button class="btn" data-a="2">🕊️ Biarkan tetap liar</button>
-    `);
-                $('sheet').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
-                    closeSheet();
-                    const opt = b.dataset.a;
-                    if (opt === '1') {
-                        c.origin = 'Domestic';
-                        if (c.temperament.primary === 'Affectionate')
-                            c.trust = Math.min(maxTrustCap(c), c.trust + 10);
-                        c.stress = Math.max(0, c.stress - 10);
-                        log(`→ [ADOPTI] ${c.name} resmi jadi kucing Milikmu!`, 'ok');
-                        resolve(true);
-                    } else {
-                        log(`→ ${c.name} dibiarkan tetap liar (${originStr(c.origin)}).`, 'info');
-                        resolve(false);
-                    }
-                });
-            });
-        }
-        async function doRescue(mode) {
-            log(`\n=== RESCUE KUCING LIAR ===`, 'head');
-            if (mode === 1) {
-                const sex = pickRandomSex();
-                const color = pickRandomColor();
-                const id = S.nextId++;
-                const name = `Wild-${id}`;
-                const cat = makeCat(id, name, sex, 'Feral', color, 48, id);
-                S.cats.push(cat);
-                log(`→ Ditemukan kucing liar dewasa: ${sexStr(sex)}, warna ${colorStr(color)}.`, 'ok');
-                await offerAdoption(cat, 'liar');
-            } else if (mode === 2) {
-                const count = 2 + Math.floor(Math.random() * 2);
-                log(`→ Ditemukan ${count} anak kucing yatim (2 mgg).`, 'ok');
-                const rescued = [];
-                for (let i = 0; i < count; i++) {
-                    const sex = pickRandomSex();
-                    const color = pickRandomColor();
-                    const id = S.nextId++;
-                    const name = `Kit-${id}`;
-                    const cat = makeCat(id, name, sex, 'Stray', color, 2, i + 1);
-                    S.cats.push(cat);
-                    rescued.push(cat);
-                }
-                await showBatchAdoption(rescued, 'yatim');
-            } else if (mode === 3) {
-                const momColor = pickRandomColor();
-                const momId = S.nextId++;
-                const momName = `Bella-${momId}`;
-                const mom = makeCat(momId, momName, 'Female', 'Stray', momColor, 42, 1);
-                mom.nursing = true; mom.nursingLeft = 5;
-                S.cats.push(mom);
-                const count = 2 + Math.floor(Math.random() * 2);
-                log(`→ Ditemukan induk betina (${momName}) + ${count} anak.`, 'ok');
-                const kids = [];
-                const emptySire = { x1: 'o', x2: ' ', agouti: true, diluted: false, whiteSpotting: false, dominantWhite: false, smoke: false, usePreset: false };
-                const emptySireTemp = { primary: 'Active', secondary: 'Affectionate' };
-                for (let i = 0; i < count; i++) {
-                    const sex = pickRandomSex();
-                    const geno = inheritGenotype(sex, emptySire, mom.genotype);
-                    const color = phenotypeFromGenotype(sex, geno);
-                    const temp = inheritTemperament(emptySireTemp, mom.temperament, false);
-                    const kidId = S.nextId++;
-                    const kidName = `Kit-${kidId}`;
-                    const kid = makeCat(kidId, kidName, sex, 'Stray', color, 2, i + 1);
-                    kid.genotype = geno; kid.temperament = temp;
-                    kid.mother = momName; kid.father = 'Unknown';
-                    S.cats.push(kid); kids.push(kid);
-                }
-                await showFamilyAdoption([mom, ...kids], momName, count);
-            } else if (mode === 4) {
-                const momColor = pickRandomColor();
-                const dadColor = pickRandomColor();
-                const momId = S.nextId++;
-                const momName = `Luna-${momId}`;
-                const dadId = S.nextId++;
-                const dadName = `Max-${dadId}`;
-                const mom = makeCat(momId, momName, 'Female', 'Stray', momColor, 45, 2);
-                mom.nursing = true; mom.nursingLeft = 5;
-                const dad = makeCat(dadId, dadName, 'Male', 'Feral', dadColor, 52, 3);
-                S.cats.push(mom); S.cats.push(dad);
-                const count = 2 + Math.floor(Math.random() * 2);
-                log(`→ Ditemukan keluarga lengkap: ${momName} (Ibu), ${dadName} (Ayah) + ${count} anak.`, 'ok');
-                const kids = [];
-                for (let i = 0; i < count; i++) {
-                    const sex = pickRandomSex();
-                    const geno = inheritGenotype(sex, dad.genotype, mom.genotype);
-                    const color = phenotypeFromGenotype(sex, geno);
-                    const temp = inheritTemperament(dad.temperament, mom.temperament, false);
-                    const kidId = S.nextId++;
-                    const kidName = `Kit-${kidId}`;
-                    const kid = makeCat(kidId, kidName, sex, 'Stray', color, 2, i + 1);
-                    kid.genotype = geno; kid.temperament = temp;
-                    kid.mother = momName; kid.father = dadName;
-                    S.cats.push(kid); kids.push(kid);
-                }
-                await showFamilyAdoption([mom, dad, ...kids], momName, count);
-            }
-            saveGame(); updateTopbar();
-            if (document.querySelector('#navbar button.active')?.dataset.tab === 'cats') renderCats();
-        }
-        function showBatchAdoption(list, asal) {
-            return new Promise(resolve => {
-                let html = `<h2>Adopsi ${list.length} Anak Kucing?</h2>`;
-                html += `<div class="cat-card" style="cursor:default"><div class="meta">${list.map(k => k.name).join(', ')}</div></div>`;
-                html += `<button class="btn success" data-a="all">✅ Adopsi SEMUA</button>`;
-                html += `<button class="btn" data-a="one">🔍 Pilih satu-satu</button>`;
-                html += `<button class="btn" data-a="none">🕊️ Biarkan semua liar</button>`;
-                showSheet(html);
-                $('sheet').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
-                    const opt = b.dataset.a;
-                    closeSheet();
-                    if (opt === 'all') {
-                        list.forEach(k => { k.origin = 'Domestic'; k.stress = Math.max(0, k.stress - 10); });
-                        log(`→ [ADOPTI] Semua ${list.length} anak kucing resmi jadi Milikmu!`, 'ok');
-                        resolve(true);
-                    } else if (opt === 'one') {
-                        for (const k of list) await offerAdoption(k, asal);
-                        resolve(true);
-                    } else {
-                        log(`→ Semua anak kucing dibiarkan tetap liar.`, 'info');
-                        resolve(false);
-                    }
-                });
-            });
-        }
-        function showFamilyAdoption(list, momName, kidCount) {
-            return new Promise(resolve => {
-                let html = `<h2>Adopsi Seluruh Keluarga?</h2>`;
-                html += `<div class="cat-card" style="cursor:default"><div class="meta">${list.length} kucing: ${list.map(k => k.name).join(', ')}</div></div>`;
-                html += `<button class="btn success" data-a="all">✅ Adopsi SEMUA</button>`;
-                html += `<button class="btn" data-a="one">🔍 Pilih satu-satu</button>`;
-                html += `<button class="btn" data-a="none">🕊️ Biarkan semua liar</button>`;
-                showSheet(html);
-                $('sheet').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
-                    const opt = b.dataset.a;
-                    closeSheet();
-                    if (opt === 'all') {
-                        list.forEach(k => { k.origin = 'Domestic'; k.stress = Math.max(0, k.stress - 10); });
-                        log(`→ [ADOPTI] ${list.length} kucing keluarga resmi jadi Milikmu!`, 'ok');
-                        resolve(true);
-                    } else if (opt === 'one') {
-                        for (const k of list) await offerAdoption(k, 'keluarga liar');
-                        resolve(true);
-                    } else {
-                        log(`→ Keluarga dibiarkan tetap liar.`, 'info');
-                        resolve(false);
-                    }
-                });
-            });
-        }
+      }
+    }
+  } else {
+    const risk = (currentSeason()==='Winter'?0.05:0.02) + (c.clean<30?0.03:0);
+    if (Math.random()<risk && !c.vaccinated && !c.eternal) {
+      const diseases = ['flu','parasite','injury'];
+      c.disease = diseases[Math.floor(Math.random()*diseases.length)];
+      c.diseaseWeeks=0; c.statSickCount++;
+    }
+  }
+  if (c.nursing) { c.nursingLeft--; c.hunger=Math.max(0,c.hunger-12); c.thirst=Math.max(0,c.thirst-12); if (c.nursingLeft<=0) c.nursing=false; }
+  if (!c.neutered && c.pregnant) {
+    c.gestation++;
+    if (c.gestation>=9) {
+      c.pregnant=false; c.gestation=0; c.nursing=true; c.nursingLeft=6;
+      c.hasKittens = true;
+      c.statKittens += 2 + Math.floor(Math.random()*3);
+      births.push({damId:c.id, mother:c.name, father:c.mateName||'Unknown',
+        damGeno:JSON.parse(JSON.stringify(c.genotype)),
+        sireGeno:sire?JSON.parse(JSON.stringify(sire.genotype)):{x1:'o',x2:' ',agouti:true,diluted:false,whiteSpotting:false,dominantWhite:false,smoke:false,usePreset:false},
+        damTemp:JSON.parse(JSON.stringify(c.temperament)),
+        sireTemp:sire?JSON.parse(JSON.stringify(sire.temperament)):{primary:'Active',secondary:'Affectionate'},
+        damBreed:c.breed, sireBreed:sire?sire.breed:'Mixed',
+        stressed});
+      c.mateId=-1; c.mateName='';
+    }
+  } else if (!c.neutered&&c.sex==='Female'&&c.ageWeeks>=24&&c.ageWeeks<=468&&!c.nursing&&!c.pregnant) {
+    if (!c.inHeat && Math.random()*100<45) { c.inHeat=true; c.stress=Math.min(100,c.stress+8); }
+    else if (c.inHeat && Math.random()*100<50) c.inHeat=false;
+  }
+  if (!isNeonatal(c)&&c.bladder>=70) {
+    if (S.eq.litterBoxes>0&&S.eq.litterClean>=25) { c.bladder=15; S.eq.litterClean=Math.max(0,S.eq.litterClean-3); c.litter=Math.min(100,c.litter+5); }
+    else { c.stress=Math.min(100,c.stress+14); c.clean=Math.max(0,c.clean-15); }
+  }
+  let hd = 0;
+  if (isNeonatal(c)&&S.eq.nest<=0) hd-=22;
+  if (c.hunger<25) hd-=16;
+  if (c.thirst<25) hd-=18;
+  if (c.hunger>=65&&c.thirst>=65&&c.stress<45) hd+=5;
+  if (c.clean<30&&!c.vaccinated) hd-=8;
+  if (isSenior(c)) hd-=3;
+  if (c.eternal) { if (hd<0) hd=0; c.health = Math.max(25, Math.min(100, c.health+hd)); }
+  else c.health = Math.max(0, Math.min(100, c.health+hd));
+  if (c.health<=0 && !c.eternal) {
+    if (c.disease) return `sakit ${DISEASES[c.disease].name}`;
+    if (c.thirst<15) return 'dehidrasi berat';
+    if (c.hunger<15) return 'malnutrisi';
+    if (isNeonatal(c)) return 'komplikasi neonatal';
+    if (isSenior(c)) return 'usia lanjut';
+    return 'penyakit/luka';
+  }
+  if (c.ageWeeks>=768 && !c.eternal && Math.random()*100<18) return 'usia tua';
+  c.energy = Math.min(100, c.energy+(S.eq.nest>0?45:30));
+  return null;
+}
+function processBirth(ev, autoName) {
+  const litter = 2+Math.floor(Math.random()*3);
+  log(`[+] ${ev.mother} melahirkan ${litter} anak.`, 'ok');
+  S.stats.births += litter;
+  const newKids = [];
+  for (let i=0;i<litter;i++) {
+    const sex = Math.random()<.5?'Male':'Female';
+    const geno = inheritGenotype(sex, ev.sireGeno, ev.damGeno);
+    const color = phenotypeFromGenotype(sex, geno);
+    const temp = inheritTemperament(ev.sireTemp, ev.damTemp, ev.stressed);
+    const breed = inheritBreed(ev.sireBreed||'Mixed', ev.damBreed||'Mixed');
+    const id = S.nextId++;
+    const cat = makeCat(id, 'Kitten-'+S.autoCnt++, sex, 'Domestic', color, 0, i, breed);
+    cat.genotype=geno; cat.temperament=temp;
+    cat.mother=ev.mother; cat.motherId=ev.damId; cat.father=ev.father;
+    S.cats.push(cat); newKids.push(cat);
+  }
+  if (!autoName && newKids.length > 0) setTimeout(()=>showNamingSheet(newKids), 100);
+}
+function showNamingSheet(kids) {
+  let html = `<h2>Beri Nama (${kids.length})<button class="close">✕</button></h2>`;
+  kids.forEach((k,i)=>{
+    html += `<div class="cat-card" style="cursor:default"><div class="meta">Anak #${i+1}: ${sexStr(k.sex)} · ${colorStr(k.color)}</div>
+      <input type="text" data-name-id="${k.id}" value="${escapeHtml(k.name)}" maxlength="20"></div>`;
+  });
+  html += `<button class="btn success" id="name-save-all">✓ Simpan</button>`;
+  showSheet(html);
+  $('name-save-all').onclick = ()=>{
+    $('sheet').querySelectorAll('input[data-name-id]').forEach(inp=>{
+      const id=+inp.dataset.nameId; const nn=inp.value.trim();
+      if (nn) { const cat=S.cats.find(c=>c.id===id); if (cat) cat.name=nn; }
+    });
+    closeSheet(); toast('Nama disimpan'); saveGame();
+  };
+}
 
-        // ==================== BREED (Roleplay) ====================
-        function showBreedPicker() {
-            const owned = S.cats.filter(isOwned);
-            if (owned.length < 2) { toast('Butuh minimal 2 kucing Milikmu'); return; }
-            const females = owned.filter(c => c.sex === 'Female' && c.inHeat && !c.neutered && c.ageWeeks >= 26 && c.ageWeeks <= 468 && c.health >= 65);
-            if (females.length === 0) {
-                showSheet('<h2>Kawin<button class="close">✕</button></h2><div class="empty">Tidak ada betina yang sedang birahi.<br>Gunakan Boost Birahi dulu.</div>');
-                return;
-            }
-            let html = '<h2>Pilih Betina (Birahi)<button class="close">✕</button></h2>';
-            html += females.map(f => `<button class="btn" data-id="${f.id}">${escapeHtml(f.name)} <span class="sub">#${f.id} · ${f.ageWeeks} mgg · Sehat ${f.health}%</span></button>`).join('');
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-id]').forEach(b => {
-                b.onclick = () => {
-                    const f = S.cats.find(x => x.id === +b.dataset.id);
-                    const males = owned.filter(m => m.sex === 'Male' && !m.neutered && m.ageWeeks >= 26 && m.ageWeeks <= 468 && m.health >= 65 && m.id !== f.id);
-                    if (males.length === 0) { toast('Tidak ada jantan eligible'); return; }
-                    let h2 = `<h2>Pilih Jantan untuk ${escapeHtml(f.name)}<button class="close">✕</button></h2>`;
-                    h2 += males.map(m => `<button class="btn primary" data-id="${m.id}">${escapeHtml(m.name)} <span class="sub">#${m.id} · ${m.ageWeeks} mgg · Sehat ${m.health}%</span></button>`).join('');
-                    showSheet(h2);
-                    $('sheet').querySelectorAll('button[data-id]').forEach(bb => {
-                        bb.onclick = () => {
-                            const m = S.cats.find(x => x.id === +bb.dataset.id);
-                            closeSheet(); openTab('actions');
-                            startBreedRP(f, m);
-                        };
-                    });
-                };
-            });
-        }
-        function startBreedRP(f, m) {
-            log(`\n=== ROLEPLAY KAWIN: ${m.name} x ${f.name} ===`, 'head');
-            log(`[Kamu] "Ayo ${m.name}, dekati ${f.name} dengan sabar."`, 'dlg');
-            log(`[${m.name}] "Mrrp~ aku mendekat pelan sambil mendengkur."`, 'dlg');
-            showSheet(`<h2>Pilih Sudut Pandang<button class="close">✕</button></h2>
-    <div class="cat-card" style="cursor:default"><div class="meta">Pasangan: ${escapeHtml(m.name)} (Jantan) × ${escapeHtml(f.name)} (Betina - Birahi)</div></div>
-    <button class="btn primary" data-role="1">🐈‍⬛ Mainkan ${escapeHtml(m.name)} (Jantan)</button>
-    <button class="btn primary" data-role="2">🐈 Mainkan ${escapeHtml(f.name)} (Betina)</button>
-  `);
-            $('sheet').querySelectorAll('button[data-role]').forEach(b => b.onclick = () => {
-                closeSheet();
-                breedStep1(f, m, +b.dataset.role, 55);
-            });
-        }
-        function breedStep1(f, m, role, chemistry) {
-            if (role === 1) {
-                showSheet(`<h2>Langkah 1 — Pendekatan<button class="close">✕</button></h2>
-      <div class="cat-card" style="cursor:default">
-        <div class="meta">Sebagai ${escapeHtml(m.name)}, bagaimana mendekati ${escapeHtml(f.name)}?</div>
-        <div class="chem-bar"><div style="width:${chemistry}%"></div></div>
-        <div class="meta" style="text-align:center">Chemistry: ${chemistry}%</div>
-      </div>
-      <button class="btn" data-s1="1">😌 Mendekat pelan sambil mendengkur</button>
-      <button class="btn danger" data-s1="2">⚡ Langsung mengejar agresif</button>
-      <button class="btn" data-s1="3">🥰 Gosokkan pipi & sinyal lembut</button>
-    `);
-                $('sheet').querySelectorAll('button[data-s1]').forEach(b => b.onclick = () => {
-                    closeSheet();
-                    const s1 = +b.dataset.s1;
-                    let c2 = chemistry;
-                    if (s1 === 1 || s1 === 3) { c2 += 18; f.stress = Math.max(0, f.stress - 6); log(`→ ${m.name} mendekat lembut, ${f.name} nyaman.`, 'ok'); }
-                    else { c2 -= 10; f.stress = Math.min(100, f.stress + 8); log(`→ ${m.name} terlalu agresif!`, 'err'); }
-                    breedStep2(f, m, role, c2);
-                });
-            } else {
-                showSheet(`<h2>Langkah 1 — Respons<button class="close">✕</button></h2>
-      <div class="cat-card" style="cursor:default">
-        <div class="meta">Sebagai ${escapeHtml(f.name)}, bagaimana responsmu?</div>
-        <div class="chem-bar"><div style="width:${chemistry}%"></div></div>
-        <div class="meta" style="text-align:center">Chemistry: ${chemistry}%</div>
-      </div>
-      <button class="btn" data-s1="1">🎵 Memanggil lembut & berguling</button>
-      <button class="btn" data-s1="2">👀 Menjaga jarak & mengamati</button>
-      <button class="btn" data-s1="3">💕 Sinyal lordosis & izinkan</button>
-    `);
-                $('sheet').querySelectorAll('button[data-s1]').forEach(b => b.onclick = () => {
-                    closeSheet();
-                    const s1 = +b.dataset.s1;
-                    let c2 = chemistry;
-                    if (s1 === 1 || s1 === 3) { c2 += 20; f.stress = Math.max(0, f.stress - 8); log(`→ ${f.name} beri sinyal jelas.`, 'ok'); }
-                    else { c2 += 5; log(`→ ${f.name} masih mengamati.`, 'info'); }
-                    breedStep2(f, m, role, c2);
-                });
-            }
-        }
-        function breedStep2(f, m, role, chemistry) {
-            if (role === 1) {
-                showSheet(`<h2>Langkah 2 — Momen Inti<button class="close">✕</button></h2>
-      <div class="cat-card" style="cursor:default">
-        <div class="chem-bar"><div style="width:${Math.min(100, chemistry)}%"></div></div>
-        <div class="meta" style="text-align:center">Chemistry: ${chemistry}%</div>
-      </div>
-      <button class="btn success" data-s2="1">🌙 Lembut & ritme alami</button>
-      <button class="btn danger" data-s2="2">💨 Terburu-buru</button>
-    `);
-                $('sheet').querySelectorAll('button[data-s2]').forEach(b => b.onclick = () => {
-                    closeSheet();
-                    const s2 = +b.dataset.s2;
-                    let c3 = chemistry;
-                    if (s2 === 1) { c3 += 20; m.trust = Math.min(maxTrustCap(m), m.trust + 4); log(`→ Ritme terjaga.`, 'ok'); }
-                    else { c3 -= 8; log(`→ Terburu-buru!`, 'err'); }
-                    breedFinish(f, m, c3);
-                });
-            } else {
-                showSheet(`<h2>Langkah 2 — Momen Inti<button class="close">✕</button></h2>
-      <div class="cat-card" style="cursor:default">
-        <div class="chem-bar"><div style="width:${Math.min(100, chemistry)}%"></div></div>
-        <div class="meta" style="text-align:center">Chemistry: ${chemistry}%</div>
-      </div>
-      <button class="btn success" data-s2="1">😊 Tenang & menerima</button>
-      <button class="btn danger" data-s2="2">😰 Gelisah menghindar</button>
-    `);
-                $('sheet').querySelectorAll('button[data-s2]').forEach(b => b.onclick = () => {
-                    closeSheet();
-                    const s2 = +b.dataset.s2;
-                    let c3 = chemistry;
-                    if (s2 === 1) { c3 += 18; f.trust = Math.min(maxTrustCap(f), f.trust + 5); log(`→ ${f.name} tenang.`, 'ok'); }
-                    else { c3 -= 12; log(`→ ${f.name} gelisah.`, 'err'); }
-                    breedFinish(f, m, c3);
-                });
-            }
-        }
-        function breedFinish(f, m, chemistry) {
-            const finalChance = Math.max(35, Math.min(96, chemistry));
-            if (Math.random() * 100 <= finalChance) {
-                f.pregnant = true; f.gestation = 0; f.inHeat = false;
-                f.mateId = m.id; f.mateName = m.name;
-                m.energy = Math.max(0, m.energy - 10);
-                f.energy = Math.max(0, f.energy - 10);
-                log(`\n[♥] BERHASIL! ${f.name} HAMIL (~9 minggu) dari ${m.name} (Kecocokan: ${finalChance}%).`, 'ok');
-                showSheet(`<h2>💕 Berhasil!</h2>
-      <div class="cat-card" style="cursor:default">
-        <div class="name">${escapeHtml(f.name)} HAMIL!</div>
-        <div class="meta">Dari: ${escapeHtml(m.name)} · Kecocokan: ${finalChance}%</div>
-      </div>
-      <button class="btn success" data-ok="1">✓ Lanjutkan</button>
-    `);
-            } else {
-                log(`\n[!] Belum terjadi pembuahan (Kecocokan: ${finalChance}%).`, 'err');
-                showSheet(`<h2>Belum Berhasil</h2>
-      <div class="cat-card" style="cursor:default"><div class="meta">Kecocokan: ${finalChance}% · Coba lagi nanti</div></div>
-      <button class="btn" data-ok="1">✓ Lanjutkan</button>
-    `);
-            }
-            $('sheet').querySelectorAll('button[data-ok]').forEach(b => b.onclick = () => {
-                closeSheet(); openTab('actions');
-                saveGame(); updateTopbar();
-            });
-        }
-
-        // ==================== FIGHT ====================
-        function showFightPicker() {
-            let html = '<h2>Arena Berkelahi<button class="close">✕</button></h2>';
-            html += '<button class="btn" data-mode="1">Kucing Milikmu vs Kucing Milikmu</button>';
-            html += '<button class="btn" data-mode="2">Kucing Milikmu vs Liar/Stray</button>';
-            html += '<button class="btn" data-mode="3">Liar/Stray vs Liar/Stray (tonton)</button>';
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-mode]').forEach(b => {
-                b.onclick = () => {
-                    const mode = b.dataset.mode;
-                    if (mode === '1') {
-                        const owned = S.cats.filter(isOwned);
-                        if (owned.length < 2) { toast('Butuh 2 kucing Milikmu'); return; }
-                        showCatPicker(owned, (a) => {
-                            showCatPicker(owned.filter(x => x.id !== a.id), (bb) => {
-                                closeSheet(); openTab('actions');
-                                duel(a, bb);
-                            });
-                        });
-                    } else if (mode === '2') {
-                        const owned = S.cats.filter(isOwned);
-                        const wild = S.cats.find(c => !isOwned(c));
-                        if (!wild) { toast('Tidak ada kucing liar'); return; }
-                        showCatPicker(owned, (a) => { closeSheet(); openTab('actions'); duel(a, wild); });
-                    } else {
-                        const wilds = S.cats.filter(c => !isOwned(c));
-                        if (wilds.length < 2) { toast('Butuh 2 kucing liar'); return; }
-                        closeSheet(); openTab('actions'); duel(wilds[0], wilds[1]);
-                    }
-                };
-            });
-        }
-        function duel(a, b) {
-            if (isNeonatal(a) || isNeonatal(b) || isKitten(a) || isKitten(b)) { log('[!] Kitten tidak boleh berkelahi', 'err'); return; }
-            if (a.pregnant || b.pregnant || a.nursing || b.nursing) { log('[!] Induk hamil/menyusui dilarang berkelahi', 'err'); return; }
-            const power = (c) => {
-                let p = 30;
-                p += Math.floor(c.hunt / 2);
-                if (c.temperament.primary === 'Hunter') p += 25;
-                if (c.temperament.secondary === 'Hunter') p += 12;
-                if (c.temperament.primary === 'Active') p += 10;
-                if (c.origin === 'Feral') p += 15; else if (c.origin === 'Stray') p += 8;
-                p += Math.floor(c.health / 4);
-                p -= Math.floor(c.stress / 5);
-                if (isSenior(c)) p -= 15;
-                if (isKitten(c)) p -= 30;
-                return Math.max(5, Math.min(150, p));
-            };
-            const pa = power(a), pb = power(b);
-            const iWinA = Math.random() < pa / (pa + pb);
-            const margin = Math.floor(Math.abs(pa - pb) / 3) + 8;
-            const [win, lose] = iWinA ? [a, b] : [b, a];
-            const wDmg = win.eternal ? 0 : Math.floor(margin / 3);
-            const lDmg = lose.eternal ? 0 : margin;
-            win.health = Math.max(5, win.health - wDmg);
-            win.stress = Math.min(100, win.stress + 8);
-            lose.health = Math.max(lose.eternal ? 25 : 5, lose.health - lDmg);
-            lose.stress = Math.min(100, lose.stress + 20);
-            lose.clean = Math.max(0, lose.clean - 20);
-            log(`[DUEL] ${a.name} (Power ${pa}) vs ${b.name} (Power ${pb})`, 'head');
-            log(`→ ${win.name} MENANG! ${lose.name} kalah -${margin} HP`, 'ok');
-            if (win.eternal) log(`[ETERNAL] ${win.name} kebal cedera`, 'info');
-            if (lose.eternal) log(`[ETERNAL] ${lose.name} kebal cedera`, 'info');
-            saveGame(); updateTopbar();
-        }
-
-        // ==================== BOOST ====================
-        function showBoostPicker() {
-            const cands = S.cats.filter(c => c.sex === 'Female' && !c.neutered && c.ageWeeks >= 24 && c.ageWeeks <= 468 && c.health >= 60 && !c.pregnant && !c.nursing && !c.inHeat);
-            if (cands.length === 0) { showSheet('<h2>Boost Birahi<button class="close">✕</button></h2><div class="empty">Tidak ada kandidat</div>'); return; }
-            let html = '<h2>Pilih untuk Boost Birahi<button class="close">✕</button></h2>';
-            html += cands.map(c => `<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${originStr(c.origin)} · ${c.ageWeeks} mgg</span></button>`).join('');
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-id]').forEach(b => {
-                b.onclick = () => {
-                    const t = S.cats.find(x => x.id === +b.dataset.id);
-                    if (!S.cheatCoins && S.money < 40) { toast('Koin kurang (butuh 40)'); return; }
-                    if (!S.cheatCoins) S.money -= 40;
-                    t.inHeat = true;
-                    t.stress = Math.min(100, t.stress + 10);
-                    closeSheet(); openTab('actions');
-                    log(`→ [BOOST] ${t.name} langsung masuk masa [Birahi]!`, 'ok');
-                    saveGame(); updateTopbar();
-                };
-            });
-        }
-
-        // ==================== SHOP ====================
-        function renderShop() {
-            let html = '<h2>Toko & Peralatan<button class="close">✕</button></h2>';
-            html += `<div class="cat-card" style="cursor:default"><div class="meta">🍖 Makanan: ${S.food} · 💧 Air: ${S.water} · 💊 Obat: ${S.med} · 🏹 Mangsa: ${S.prey}</div></div>`;
-            const items = [
-                ['food5', '🍖 Makanan +5', '30'],
-                ['water5', '💧 Air +5', '15'],
-                ['med1', '💊 Obat +1', '20'],
-                ['prey1', '🏹 Mangsa +1', '25'],
-                ['litter', '🧹 Bersihkan Litter Box', '20'],
-                ['litterBox', '🚽 Litter Box +1', '70'],
-                ['scratch', '🪵 Scratching Post +1', '90'],
-                ['nest', '🛏️ Nesting Box +1', '85'],
-                ['toys', '🎾 Mainan +1', '65'],
-                ['formula', '🍼 Kitten Formula', '75']
-            ];
-            html += items.map(([k, label, cost]) => `<button class="btn" data-buy="${k}">${label} <span class="sub">${cost} koin</span></button>`).join('');
-            html += `<div class="cat-card" style="cursor:default"><div class="meta">Litter Box ${S.eq.litterBoxes} (Bersih ${S.eq.litterClean}%) · Toys ${S.eq.toys} · Nesting ${S.eq.nest} · Formula: ${S.eq.formula ? 'Ada' : 'Belum'}</div></div>`;
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
-        }
-        function buy(k) {
-            const prices = { food5: 30, water5: 15, med1: 20, prey1: 25, litter: 20, litterBox: 70, scratch: 90, nest: 85, toys: 65, formula: 75 };
-            const cost = prices[k];
-            if (!S.cheatCoins && S.money < cost) { toast('Koin kurang'); return; }
-            if (!S.cheatCoins) S.money -= cost;
-            if (k === 'food5') S.food += 5;
-            else if (k === 'water5') S.water += 5;
-            else if (k === 'med1') S.med += 1;
-            else if (k === 'prey1') S.prey = Math.min(30, S.prey + 1);
-            else if (k === 'litter') S.eq.litterClean = 100;
-            else if (k === 'litterBox') S.eq.litterBoxes += 1;
-            else if (k === 'scratch') S.eq.scratch += 1;
-            else if (k === 'nest') S.eq.nest += 1;
-            else if (k === 'toys') S.eq.toys += 1;
-            else if (k === 'formula') S.eq.formula = true;
-            toast('✓ Dibeli!');
-            saveGame(); updateTopbar(); renderShop();
-        }
-
-        // ==================== TIME ====================
-        function renderTime() {
-            let html = `<h2>Kalender & Percepat Waktu<button class="close">✕</button></h2>`;
-            html += `<div class="cat-card" style="cursor:default"><div class="name">${fmtDate(S.weeks)}</div><div class="meta">Minggu ke-${S.weeks} · Populasi ${S.cats.length} · Mangsa ${S.prey}</div></div>`;
-            html += `<button class="btn primary" data-adv="1">⏭️ Maju +1 Minggu</button>`;
-            html += `<button class="btn primary" data-adv="4">⏭️ Maju +1 Bulan (4 Minggu)</button>`;
-            html += `<button class="btn primary" data-adv="48">⏭️ Maju +1 Tahun (48 Minggu)</button>`;
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-adv]').forEach(b => b.onclick = () => { closeSheet(); advanceTime(+b.dataset.adv); });
-        }
-        function advanceTime(weeks) {
-            const isMulti = weeks > 1;
-            let deaths = 0;
-            for (let step = 0; step < weeks; step++) {
-                if (isMulti) autoMaintain();
-                S.weeks++;
-                S.prey = Math.min(30, S.prey + 3);
-                const births = [];
-                const fallbackMale = S.cats.find(c => c.sex === 'Male' && !c.neutered);
-                const survivors = [];
-                for (const c of S.cats) {
-                    const sire = c.mateId !== -1 ? S.cats.find(x => x.id === c.mateId) : fallbackMale;
-                    const reason = advanceWeek(c, sire || fallbackMale, births, isMulti);
-                    if (reason) {
-                        deaths++;
-                        S.fallen.push({ ...c, cause: reason, died: fmtDate(S.weeks) });
-                    } else survivors.push(c);
-                }
-                S.cats = survivors;
-                for (const ev of births) processBirth(ev, isMulti);
-            }
-            saveGame(); updateTopbar();
-            const activeTab = document.querySelector('#navbar button.active')?.dataset.tab || 'time';
-            openTab(activeTab);
-            if (isMulti) {
-                log(`→ Waktu dipercepat +${weeks} minggu!`, 'ok');
-                log(`Tanggal: ${fmtDate(S.weeks)} · Populasi: ${S.cats.length}` + (deaths ? ` (${deaths} meninggal)` : ''), 'ok');
-            } else {
-                log(`=== ${fmtDate(S.weeks)} ===`, 'head');
-                log(`Minggu ke-${S.weeks} · Populasi: ${S.cats.length}` + (deaths ? ` (${deaths} meninggal)` : ''), 'ok');
-            }
-        }
-        function autoMaintain() {
-            if (S.eq.litterClean < 40 && (S.cheatCoins || S.money >= 20)) { if (!S.cheatCoins) S.money -= 20; S.eq.litterClean = 100; }
-            for (const c of S.cats) {
-                if (!isOwned(c)) continue;
-                const neonateNoFormula = isNeonatal(c) && !S.eq.formula && !c.nursing;
-                if (c.hunger < 55 && S.food > 0 && !neonateNoFormula) { S.food--; c.hunger = Math.min(100, c.hunger + 40); }
-                if (c.thirst < 55 && S.water > 0 && !neonateNoFormula) { S.water--; c.thirst = Math.min(100, c.thirst + 45); }
-                if (c.health < 60 && S.med > 0) { S.med--; c.health = Math.min(100, c.health + 40); c.stress = Math.max(0, c.stress - 8); }
-                if (c.clean < 50 && !isNeonatal(c)) { c.clean = Math.min(100, c.clean + 40); c.stress = Math.min(100, c.stress + 4); }
-                if (c.stress > 60) { c.stress = Math.max(0, c.stress - 12); }
-                if (c.bladder >= 60 && S.eq.litterBoxes > 0 && S.eq.litterClean >= 25) { c.bladder = 10; S.eq.litterClean = Math.max(0, S.eq.litterClean - 3); }
-            }
-        }
-        function advanceWeek(c, sire, births, quiet) {
-            c.ageWeeks++;
-            c.weeksCheckup++;
-            const stressed = c.stress >= 60;
-            c.hunger = Math.max(0, c.hunger - (isKitten(c) ? 28 : (c.neutered ? 18 : 22)));
-            c.thirst = Math.max(0, c.thirst - (isKitten(c) ? 30 : 24));
-            c.bladder = Math.min(100, c.bladder + 35);
-            c.clean = Math.max(0, c.clean - (c.origin === 'Feral' ? 14 : 8));
-            if (c.nursing) { c.nursingLeft--; c.hunger = Math.max(0, c.hunger - 12); c.thirst = Math.max(0, c.thirst - 12); if (c.nursingLeft <= 0) c.nursing = false; }
-            if (!c.neutered && c.pregnant) {
-                c.gestation++;
-                c.hunger = Math.max(0, c.hunger - 10);
-                c.thirst = Math.max(0, c.thirst - 10);
-                if (c.gestation >= 9) {
-                    c.pregnant = false; c.gestation = 0; c.nursing = true; c.nursingLeft = 6;
-                    births.push({
-                        dam: c.id, mother: c.name, father: c.mateName || 'Unknown',
-                        damGeno: JSON.parse(JSON.stringify(c.genotype)),
-                        sireGeno: sire ? JSON.parse(JSON.stringify(sire.genotype)) : { x1: 'o', x2: ' ', agouti: true, diluted: false, whiteSpotting: false, dominantWhite: false, smoke: false, usePreset: false },
-                        damTemp: JSON.parse(JSON.stringify(c.temperament)),
-                        sireTemp: sire ? JSON.parse(JSON.stringify(sire.temperament)) : { primary: 'Active', secondary: 'Affectionate' },
-                        stressed
-                    });
-                    c.mateId = -1; c.mateName = '';
-                }
-            } else if (!c.neutered && c.sex === 'Female' && c.ageWeeks >= 24 && c.ageWeeks <= 468 && !c.nursing && !c.pregnant) {
-                if (!c.inHeat && Math.random() * 100 < 45) { c.inHeat = true; c.stress = Math.min(100, c.stress + 8); }
-                else if (c.inHeat && Math.random() * 100 < 50) c.inHeat = false;
-            }
-            if (!isNeonatal(c) && c.bladder >= 70) {
-                if (S.eq.litterBoxes > 0 && S.eq.litterClean >= 25) { c.bladder = 15; S.eq.litterClean = Math.max(0, S.eq.litterClean - 3); c.litter = Math.min(100, c.litter + 5); }
-                else { c.stress = Math.min(100, c.stress + 14); c.clean = Math.max(0, c.clean - 15); }
-            }
-            if (c.temperament.primary === 'Shy' && S.eq.nest <= 0) c.stress = Math.min(100, c.stress + 8);
-            if (c.temperament.primary === 'Active' || c.temperament.primary === 'Hunter') {
-                c.energy = Math.max(0, c.energy - 10);
-                if (S.eq.toys > 0) c.hunt = Math.min(100, c.hunt + 4);
-                else c.stress = Math.min(100, c.stress + 5);
-            }
-            if (c.temperament.primary === 'Affectionate') c.trust = Math.min(maxTrustCap(c), c.trust + 4);
-            if (!isNeonatal(c) && c.litter < 95) c.litter = Math.max(0, Math.min(100, c.litter + 8));
-            let hd = 0;
-            if (isNeonatal(c) && S.eq.nest <= 0) { hd -= 22; c.stress = Math.min(100, c.stress + 20); }
-            if (c.hunger < 25) { hd -= 16; c.stress = Math.min(100, c.stress + 10); }
-            if (c.thirst < 25) { hd -= 18; c.stress = Math.min(100, c.stress + 12); }
-            if (c.hunger >= 65 && c.thirst >= 65 && c.stress < 45) hd += 5;
-            if (c.clean < 30 && !c.vaccinated) hd -= 8;
-            if (isSenior(c)) hd -= 3;
-            if (c.eternal) { if (hd < 0) hd = 0; c.health = Math.max(25, Math.min(100, c.health + hd)); }
-            else c.health = Math.max(0, Math.min(100, c.health + hd));
-            if (c.health <= 0 && !c.eternal) {
-                if (c.thirst < 15) return 'dehidrasi berat';
-                if (c.hunger < 15) return 'malnutrisi';
-                if (isNeonatal(c)) return 'komplikasi neonatal';
-                if (isSenior(c)) return 'usia sangat lanjut';
-                return 'penyakit/luka berat';
-            }
-            if (c.ageWeeks >= 768 && !c.eternal && Math.random() * 100 < 18) return 'usia tua';
-            c.energy = Math.min(100, c.energy + (S.eq.nest > 0 ? 45 : 30));
-            return null;
-        }
-        // v3.3: pilihan nama anak saat lahir (bila !autoName)
-        function processBirth(ev, autoName) {
-            const litter = 2 + Math.floor(Math.random() * 3);
-            log(`[+] ${ev.mother} melahirkan ${litter} anak.`, 'ok');
-            const newKids = [];
-            for (let i = 0; i < litter; i++) {
-                const sex = Math.random() < .5 ? 'Male' : 'Female';
-                const geno = inheritGenotype(sex, ev.sireGeno, ev.damGeno);
-                const color = phenotypeFromGenotype(sex, geno);
-                const temp = inheritTemperament(ev.sireTemp, ev.damTemp, ev.stressed);
-                const defaultName = 'Kitten-' + S.autoCnt++;
-                const cat = makeCat(S.nextId++, defaultName, sex, 'Domestic', color, 0, i);
-                cat.genotype = geno; cat.temperament = temp;
-                cat.mother = ev.mother; cat.father = ev.father;
-                S.cats.push(cat);
-                newKids.push(cat);
-            }
-            if (!autoName && newKids.length > 0) {
-                // Tampilkan sheet untuk nama anak
-                setTimeout(() => showNamingSheet(newKids), 100);
-            }
-        }
-        function showNamingSheet(kids) {
-            let html = `<h2>Beri Nama Anak Kucing (${kids.length})<button class="close">✕</button></h2>`;
-            kids.forEach((k, i) => {
-                const info = `${sexStr(k.sex)} · ${colorStr(k.color)} · ${tempStr(k.temperament.primary)}`;
-                html += `<div class="cat-card" style="cursor:default">
-      <div class="meta" style="margin-bottom:4px">Anak #${i + 1}: ${info}</div>
-      <input type="text" data-name-id="${k.id}" value="${escapeHtml(k.name)}" maxlength="20" autocomplete="off">
+// ==================== MENU ====================
+function renderMenu() {
+  let html = '<h2>Menu<button class="close">✕</button></h2>';
+  html += `<button class="btn" data-m="save">💾 Simpan</button>`;
+  html += `<button class="btn" data-m="load">📂 Muat</button>`;
+  html += `<button class="btn" data-m="stats">📊 Statistik Global</button>`;
+  html += `<button class="btn" data-m="fallen">💀 Daftar Wafat</button>`;
+  html += `<button class="btn" data-m="toggleView">👁️ Mode: ${S.showAllCats?'Semua':'Ringkas'}</button>`;
+  html += `<button class="btn" data-m="hints">📋 Petunjuk</button>`;
+  html += `<button class="btn" data-m="cheat">🎮 Cheat${S.cheatCoins?' <span class="badge">ON</span>':''}</button>`;
+  html += `<button class="btn danger" data-m="reset">🗑️ Reset</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>menuAction(b.dataset.m));
+}
+function menuAction(m) {
+  if (m==='save') { if (saveGame()) { closeSheet(); openTab('menu'); log('✓ Tersimpan', 'ok'); toast('Tersimpan'); } }
+  else if (m==='load') { if (loadGame()) { closeSheet(); updateTopbar(); openTab('menu'); log('✓ Dimuat', 'ok'); } }
+  else if (m==='stats') showGlobalStats();
+  else if (m==='fallen') showFallenList();
+  else if (m==='toggleView') { S.showAllCats=!S.showAllCats; saveGame(); closeSheet(); openTab('cats'); }
+  else if (m==='hints') showHintsSheet();
+  else if (m==='cheat') renderCheatMenu();
+  else if (m==='reset') {
+    showSheet('<h2>Reset?</h2><div class="confirm-box"><div class="body">Semua hilang.</div></div><button class="btn danger" data-confirm="1">Ya</button><button class="btn" data-cancel="1">Batal</button>');
+    $('sheet').querySelector('button[data-confirm]').onclick = ()=>{closeSheet();S=newGame();saveGame();updateTopbar();openTab('cats');log('Game reset.', 'ok');};
+    $('sheet').querySelector('button[data-cancel]').onclick = closeSheet;
+  }
+}
+function showGlobalStats() {
+  const s = S.stats;
+  const html = `<h2>📊 Statistik<button class="close">✕</button></h2>
+    <div class="cat-card" style="cursor:default">
+      <div class="meta">Minggu: ${S.weeks}</div>
+      <div class="meta">Lahir: ${s.births} · Adopsi: ${s.adopted} · Rescue: ${s.rescued}</div>
+      <div class="meta">Duel menang: ${s.duelWins} · Berburu: ${s.huntWins}</div>
+      <div class="meta">Vaksin: ${s.vaccinated} · Sembuh: ${s.cured}</div>
+      <div class="meta">Revive: ${s.revived} · Warisan: ${s.legacies}</div>
+      <div class="meta">Teman: ${s.friendships} · Rival: ${s.rivalries}</div>
+      <div class="meta">💀 Kematian: ${s.deaths}</div>
+      <div class="meta">  - Euthanasia: ${s.euthanized} · Neglect: ${s.neglect}</div>
+      <div class="meta">  - Kecelakaan: ${s.accidents} · Kucing lain: ${s.killedByCat}</div>
+      <div class="meta">  - Pemain: ${s.killedByUser}</div>
     </div>`;
-            });
-            html += `<button class="btn success" id="name-save-all">✓ Simpan Semua Nama</button>`;
-            html += `<button class="btn" id="name-skip">Lewati (pakai nama default)</button>`;
-            showSheet(html);
-            $('name-save-all').onclick = () => {
-                const inputs = $('sheet').querySelectorAll('input[data-name-id]');
-                inputs.forEach(inp => {
-                    const id = +inp.dataset.nameId;
-                    const newName = inp.value.trim();
-                    if (newName) {
-                        const cat = S.cats.find(c => c.id === id);
-                        if (cat) cat.name = newName;
-                    }
-                });
-                closeSheet();
-                toast('Nama disimpan!');
-                saveGame();
-                const activeTab = document.querySelector('#navbar button.active')?.dataset.tab || 'time';
-                openTab(activeTab);
-            };
-            $('name-skip').onclick = closeSheet;
-        }
-
-        // ==================== MENU (v3.3: + jual + mode tampilan + export/import + petunjuk) ====================
-        function renderMenu() {
-            let html = '<h2>Menu & Pengaturan<button class="close">✕</button></h2>';
-            html += `<button class="btn" data-m="save">💾 Simpan</button>`;
-            html += `<button class="btn" data-m="load">📂 Muat</button>`;
-            html += `<button class="btn" data-m="export">📤 Export Save (JSON)</button>`;
-            html += `<button class="btn" data-m="import">📥 Import Save (JSON)</button>`;
-            html += `<button class="btn" data-m="revive">✨ Hidupkan Kucing Mati</button>`;
-            html += `<button class="btn" data-m="adoptWild">🏠 Adopsi Kucing Liar Existing</button>`;
-            html += `<button class="btn" data-m="sell">💰 Jual/Adopsi Kucing Milikmu</button>`;
-            html += `<button class="btn" data-m="toggleView">👁️ Mode Tampilan: ${S.showAllCats ? 'Semua' : 'Ringkas'}</button>`;
-            html += `<button class="btn" data-m="hints">📋 Petunjuk & Pengingat</button>`;
-            html += `<button class="btn" data-m="cheat">🎮 Cheat Menu${S.cheatCoins ? ' <span class="badge">ON</span>' : ''}</button>`;
-            html += `<button class="btn danger" data-m="reset">🗑️ Reset Game</button>`;
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-m]').forEach(b => b.onclick = () => menuAction(b.dataset.m));
-        }
-        function menuAction(m) {
-            if (m === 'save') {
-                if (saveGame()) { closeSheet(); openTab('menu'); log('✓ Progres tersimpan', 'ok'); toast('Tersimpan'); }
-                else log('✗ Gagal simpan', 'err');
-            } else if (m === 'load') {
-                if (loadGame()) { closeSheet(); updateTopbar(); openTab('menu'); log('✓ Progres dimuat', 'ok'); }
-                else log('✗ Tidak ada save', 'err');
-            } else if (m === 'export') {
-                const json = JSON.stringify(S);
-                const b64 = btoa(unescape(encodeURIComponent(json)));
-                showSheet(`<h2>Export Save<button class="close">✕</button></h2>
-      <div class="cat-card" style="cursor:default"><div class="meta">Copy kode di bawah, simpan di tempat aman (Notes, cloud, dll). Gunakan Import untuk restore.</div></div>
-      <textarea id="export-text" readonly>${b64}</textarea>
-      <button class="btn success" id="copy-export">📋 Copy ke Clipboard</button>
-      <button class="btn" data-close="1">Tutup</button>
-    `);
-                $('copy-export').onclick = () => {
-                    const ta = $('export-text');
-                    ta.select();
-                    ta.setSelectionRange(0, 999999);
-                    try { document.execCommand('copy'); toast('✓ Tersalin!'); } catch (e) { toast('Gagal copy'); }
-                };
-                $('sheet').querySelectorAll('button[data-close]').forEach(b => b.onclick = closeSheet);
-            } else if (m === 'import') {
-                showSheet(`<h2>Import Save<button class="close">✕</button></h2>
-      <div class="cat-card" style="cursor:default"><div class="meta">Paste kode base64 dari Export di sini. Save saat ini akan tertimpa.</div></div>
-      <textarea id="import-text" placeholder="Paste kode base64 di sini..."></textarea>
-      <button class="btn success" id="do-import">📥 Import</button>
-      <button class="btn" data-close="1">Batal</button>
-    `);
-                $('do-import').onclick = () => {
-                    try {
-                        const b64 = $('import-text').value.trim();
-                        const json = decodeURIComponent(escape(atob(b64)));
-                        const newS = JSON.parse(json);
-                        if (!newS.cats || !Array.isArray(newS.cats)) throw new Error('Invalid');
-                        S = newS;
-                        if (typeof S.prey !== 'number') S.prey = 18;
-                        if (typeof S.showAllCats !== 'boolean') S.showAllCats = true;
-                        saveGame(); updateTopbar(); closeSheet(); openTab('cats');
-                        log('✓ Save berhasil di-import!', 'ok');
-                    } catch (e) {
-                        toast('Kode tidak valid');
-                    }
-                };
-                $('sheet').querySelectorAll('button[data-close]').forEach(b => b.onclick = closeSheet);
-            }
-            else if (m === 'revive') showRevivePicker();
-            else if (m === 'adoptWild') showAdoptWildPicker();
-            else if (m === 'sell') showSellPicker();
-            else if (m === 'toggleView') { S.showAllCats = !S.showAllCats; saveGame(); closeSheet(); openTab('cats'); toast(`Mode: ${S.showAllCats ? 'Semua' : 'Ringkas'}`); }
-            else if (m === 'hints') showHintsSheet();
-            else if (m === 'cheat') renderCheatMenu();
-            else if (m === 'reset') {
-                showSheet('<h2>Reset?<button class="close">✕</button></h2><div class="confirm-box"><div class="title">Reset Game</div><div class="body">Semua progres akan hilang.</div></div><button class="btn danger" data-confirm="1">Ya, Reset</button><button class="btn" data-cancel="1">Batal</button>');
-                $('sheet').querySelector('button[data-confirm]').onclick = () => { closeSheet(); S = newGame(); saveGame(); updateTopbar(); openTab('cats'); log('Game di-reset.', 'ok'); };
-                $('sheet').querySelector('button[data-cancel]').onclick = closeSheet;
-            }
-        }
-        // v3.3: Jual/adopsi kucing Milikmu
-        function showSellPicker() {
-            const owned = S.cats.filter(c => isOwned(c) && !isNeonatal(c) && !c.nursing);
-            if (owned.length === 0) { closeSheet(); openTab('menu'); log('[i] Tidak ada kucing Milikmu yang bisa dijual (neonatal/menyusui dikecualikan).', 'info'); return; }
-            let html = `<h2>💰 Jual/Adopsi Kucing Milikmu<button class="close">✕</button></h2>`;
-            html += `<div class="cat-card" style="cursor:default"><div class="meta">Pilih kucing untuk dijual/diadopsikan. Koin yang didapat berdasarkan stat & sifat.</div></div>`;
-            owned.forEach(c => {
-                const val = adoptionValue(c);
-                const warn = val === 0 ? ' ⚠️ Sehat <45%' : '';
-                html += `<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${sexStr(c.sex)} · ${c.ageWeeks} mgg${c.vaccinated ? ' · Vaksin' : ''}${c.neutered ? ' · Steril' : ''} · +${val} koin${warn}</span></button>`;
-            });
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => {
-                const c = S.cats.find(x => x.id === +b.dataset.id);
-                if (!c) return;
-                const val = adoptionValue(c);
-                if (val === 0) { toast('Kesehatan <45% belum layak adopsi'); return; }
-                showSheet(`<h2>Konfirmasi Jual</h2>
-      <div class="cat-card" style="cursor:default">
-        <div class="name">${escapeHtml(c.name)}</div>
-        <div class="meta">${sexStr(c.sex)} · ${colorStr(c.color)} · ${c.ageWeeks} mgg</div>
-        <div class="meta">Harga adopsi: +${val} koin</div>
-      </div>
-      <button class="btn danger" data-confirm="1">Ya, Jual & Lepas</button>
-      <button class="btn" data-cancel="1">Batal</button>
-    `);
-                $('sheet').querySelector('button[data-confirm]').onclick = () => {
-                    const idx = S.cats.findIndex(x => x.id === c.id);
-                    if (idx >= 0) S.cats.splice(idx, 1);
-                    if (!S.cheatCoins) S.money += val;
-                    closeSheet(); openTab('menu');
-                    log(`→ ${c.name} diadopsi/terjual: +${val} koin.`, 'ok');
-                    log(`[Kamu] "Semoga bahagia di rumah barumu ya, ${c.name}!"`, 'dlg');
-                    log(`[${c.name}] "Mrr-purr... terima kasih sudah merawatku!"`, 'dlg');
-                    saveGame(); updateTopbar();
-                };
-                $('sheet').querySelector('button[data-cancel]').onclick = () => showSellPicker();
-            });
-        }
-        // v3.3: Petunjuk & pengingat
-        function showHintsSheet() {
-            const alerts = [];
-            if (S.eq.litterClean < 40) alerts.push({ type: 'err', text: `Litter Box kotor (${S.eq.litterClean}%). Bersihkan di Toko.` });
-            S.cats.forEach(c => {
-                const issues = [];
-                if (c.health < 45) issues.push(`Sehat ${c.health}%`);
-                if (c.hunger < 45) issues.push(`Lapar ${c.hunger}%`);
-                if (c.thirst < 45) issues.push(`Haus ${c.thirst}%`);
-                if (c.clean < 45) issues.push(`Bersih ${c.clean}%`);
-                if (c.inHeat) issues.push('Birahi');
-                if (c.pregnant) issues.push(`Hamil ${c.gestation}/9`);
-                if (issues.length) alerts.push({ type: 'warn', text: `#${c.id} ${c.name}: ${issues.join(', ')}` });
-            });
-            let html = `<h2>📋 Petunjuk & Pengingat<button class="close">✕</button></h2>`;
-            if (alerts.length === 0) {
-                html += `<div class="alert-item ok">✅ Kondisi semua kucing terpantau stabil.</div>`;
-            } else {
-                html += alerts.map(a => `<div class="alert-item ${a.type === 'err' ? '' : 'warn'}">${a.text}</div>`).join('');
-            }
-            html += `<div class="cat-card" style="cursor:default">
-    <div class="meta"><b>Tips v3.3:</b></div>
-    <div class="meta">• Tab 🎮 Actions punya tombol "Semua" untuk aksi massal</div>
-    <div class="meta">• Vaksin (💉) melindungi dari health turun saat kotor</div>
-    <div class="meta">• Steril (✂️) mencegah birahi & kehamilan berulang</div>
-    <div class="meta">• Duel & Berburu pakai Power berbasis hunt + sifat</div>
-    <div class="meta">• Eternal Cat: health min 25%, tidak bisa mati</div>
-    <div class="meta">• Export save untuk backup lintas device</div>
+  showSheet(html);
+}
+function showHintsSheet() {
+  const alerts = [];
+  if (S.eq.litterClean < 40) alerts.push({type:'err', text:`Litter Box kotor`});
+  S.cats.forEach(c=>{
+    const issues = [];
+    if (c.health < 45) issues.push(`Sehat ${c.health}%`);
+    if (c.hunger < 45) issues.push(`Lapar`);
+    if (c.thirst < 45) issues.push(`Haus`);
+    if (c.disease) issues.push(DISEASES[c.disease].name);
+    if (c.trauma > 50) issues.push(`Trauma ${c.trauma}`);
+    if (issues.length) alerts.push({type:'warn', text:`#${c.id} ${c.name}: ${issues.join(', ')}`});
+  });
+  let html = `<h2>📋 Petunjuk<button class="close">✕</button></h2>`;
+  if (alerts.length===0) html += `<div class="cat-card" style="cursor:default"><div class="meta">✅ Semua stabil.</div></div>`;
+  else html += alerts.map(a=>`<div class="cat-card" style="cursor:default"><div class="meta">⚠️ ${a.text}</div></div>`).join('');
+  html += `<div class="cat-card" style="cursor:default">
+    <div class="meta"><b>Tips v4.0:</b></div>
+    <div class="meta">• Tap kucing → Interaksi untuk roleplay</div>
+    <div class="meta">• Induk/Ayah bisa roleplay dengan anak</div>
+    <div class="meta">• Tab Life untuk kematian & revive</div>
+    <div class="meta">• Duel sekarang pakai roleplay 3 babak</div>
   </div>`;
-            showSheet(html);
-        }
-        function showRevivePicker() {
-            if (S.fallen.length === 0) { closeSheet(); openTab('menu'); log('[i] Belum ada kucing yang meninggal.', 'info'); return; }
-            let html = `<h2>Hidupkan Kucing (150 koin)<button class="close">✕</button></h2>`;
-            html += S.fallen.map((f, i) => `<button class="btn" data-idx="${i}">${escapeHtml(f.name)} <span class="sub">#${f.id} · ${f.cause} · Wafat ${f.died}</span></button>`).join('');
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-idx]').forEach(b => b.onclick = () => {
-                const f = S.fallen[+b.dataset.idx];
-                if (!S.cheatCoins && S.money < 150) { toast('Koin kurang'); return; }
-                if (!S.cheatCoins) S.money -= 150;
-                S.fallen.splice(+b.dataset.idx, 1);
-                let id = f.id;
-                if (S.cats.find(c => c.id === id)) id = S.nextId++;
-                else if (id >= S.nextId) S.nextId = id + 1;
-                const revived = { ...f, id, health: 85, hunger: 80, thirst: 85, stress: 20 };
-                S.cats.push(revived);
-                closeSheet(); openTab('menu');
-                log(`→ [★] ${f.name} (ID ${id}) berhasil dihidupkan kembali!`, 'ok');
-                saveGame(); updateTopbar();
-            });
-        }
-        function showAdoptWildPicker() {
-            const wilds = S.cats.filter(c => !isOwned(c));
-            if (wilds.length === 0) { closeSheet(); openTab('menu'); log('[i] Tidak ada kucing liar.', 'info'); return; }
-            let html = `<h2>Adopsi Kucing Liar Existing (60 koin)<button class="close">✕</button></h2>`;
-            html += wilds.map(c => {
-                const chance = Math.max(15, Math.min(95, 30 + c.trust));
-                return `<button class="btn" data-id="${c.id}">${escapeHtml(c.name)} <span class="sub">#${c.id} · ${sexStr(c.sex)} · ${originStr(c.origin)} · Trust ${c.trust}% · Peluang ~${chance}%</span></button>`;
-            }).join('');
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => {
-                const c = S.cats.find(x => x.id === +b.dataset.id);
-                if (isNeonatal(c) && !c.nursing) { toast('Neonatal - gunakan rescue'); return; }
-                if (c.nursing) { toast('Sedang menyusui'); return; }
-                if (!S.cheatCoins && S.money < 60) { toast('Koin kurang'); return; }
-                if (!S.cheatCoins) S.money -= 60;
-                const chance = Math.max(15, Math.min(95, 30 + c.trust));
-                closeSheet(); openTab('menu');
-                log(`[ADOPTI] Mencoba mendekati ${c.name}...`, 'info');
-                if (Math.random() * 100 < chance) {
-                    c.origin = 'Domestic';
-                    c.stress = Math.max(0, c.stress - 25);
-                    c.trust = Math.min(maxTrustCap(c), c.trust + 15);
-                    log(`→ [BERHASIL] ${c.name} jadi Milikmu!`, 'ok');
-                } else {
-                    c.stress = Math.min(100, c.stress + 12);
-                    c.trust = Math.max(0, c.trust - 3);
-                    log(`→ [GAGAL] ${c.name} masih ragu.`, 'err');
-                }
-                saveGame(); updateTopbar();
-            });
-        }
-        function renderCheatMenu() {
-            let html = `<h2>Cheat Menu<button class="close">✕</button></h2>`;
-            html += `<button class="btn ${S.cheatCoins ? 'success' : ''}" data-c="toggle">💰 Unlimited Coins: ${S.cheatCoins ? 'AKTIF' : 'NONAKTIF'}</button>`;
-            html += `<button class="btn" data-c="m1000">+1000 Koin</button>`;
-            html += `<button class="btn" data-c="m10000">+10000 Koin</button>`;
-            html += `<button class="btn" data-c="m999999">Set Koin 999999</button>`;
-            html += `<button class="btn" data-c="eternal">🔥 Eternal Cat Menu</button>`;
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => {
-                const a = b.dataset.c;
-                if (a === 'toggle') { S.cheatCoins = !S.cheatCoins; toast(S.cheatCoins ? 'Cheat ON' : 'Cheat OFF'); renderCheatMenu(); }
-                else if (a === 'm1000') { S.money += 1000; toast('+1000'); }
-                else if (a === 'm10000') { S.money += 10000; toast('+10000'); }
-                else if (a === 'm999999') { S.money = 999999; toast('999999'); }
-                else if (a === 'eternal') { renderEternalMenu(); }
-                updateTopbar(); saveGame();
-            });
-        }
-        function renderEternalMenu() {
-            let html = `<h2>Eternal Cat<button class="close">✕</button></h2>`;
-            html += `<button class="btn" data-e="owned">Aktifkan semua Milikmu</button>`;
-            html += `<button class="btn" data-e="all">Aktifkan SEMUA kucing</button>`;
-            html += `<button class="btn" data-e="none">Nonaktifkan SEMUA</button>`;
-            html += `<div class="cat-card" style="cursor:default"><div class="meta">Toggle per kucing:</div></div>`;
-            html += S.cats.map(c => `<button class="btn" data-e="id-${c.id}">${escapeHtml(c.name)} ${c.eternal ? '<span class="badge eternal">ETERNAL</span>' : ''} <span class="sub">#${c.id} · ${originStr(c.origin)}</span></button>`).join('');
-            showSheet(html);
-            $('sheet').querySelectorAll('button[data-e]').forEach(b => b.onclick = () => {
-                const v = b.dataset.e;
-                if (v === 'owned') { S.cats.filter(isOwned).forEach(c => c.eternal = true); toast('Semua Milikmu ETERNAL'); }
-                else if (v === 'all') { S.cats.forEach(c => c.eternal = true); toast('SEMUA ETERNAL'); }
-                else if (v === 'none') { S.cats.forEach(c => c.eternal = false); toast('Semua NONAKTIF'); }
-                else if (v.startsWith('id-')) {
-                    const id = +v.slice(3);
-                    const c = S.cats.find(x => x.id === id);
-                    if (c) { c.eternal = !c.eternal; toast(`${c.name}: ${c.eternal ? 'ETERNAL' : 'NORMAL'}`); }
-                }
-                saveGame(); updateTopbar(); renderEternalMenu();
-            });
-        }
+  showSheet(html);
+}
+function renderCheatMenu() {
+  let html = `<h2>Cheat<button class="close">✕</button></h2>
+    <button class="btn ${S.cheatCoins?'success':''}" data-c="toggle">💰 Unlimited: ${S.cheatCoins?'ON':'OFF'}</button>
+    <button class="btn" data-c="m1000">+1000</button>
+    <button class="btn" data-c="m10000">+10000</button>
+    <button class="btn" data-c="eternal">🔥 Eternal Cat</button>`;
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.c;
+    if (a==='toggle') S.cheatCoins=!S.cheatCoins;
+    else if (a==='m1000') S.money+=1000;
+    else if (a==='m10000') S.money+=10000;
+    else if (a==='eternal') renderEternalMenu();
+    updateTopbar(); saveGame();
+    if (a!=='eternal') renderCheatMenu();
+  });
+}
+function renderEternalMenu() {
+  let html = `<h2>Eternal<button class="close">✕</button></h2>
+    <button class="btn" data-e="owned">Milikmu</button>
+    <button class="btn" data-e="all">SEMUA</button>
+    <button class="btn" data-e="none">Nonaktifkan</button>`;
+  html += S.cats.map(c=>`<button class="btn" data-e="id-${c.id}">${escapeHtml(c.name)} ${c.eternal?'<span class="badge">ETERNAL</span>':''}</button>`).join('');
+  showSheet(html);
+  $('sheet').querySelectorAll('button[data-e]').forEach(b=>b.onclick=()=>{
+    const v=b.dataset.e;
+    if (v==='owned') S.cats.filter(isOwned).forEach(c=>c.eternal=true);
+    else if (v==='all') S.cats.forEach(c=>c.eternal=true);
+    else if (v==='none') S.cats.forEach(c=>c.eternal=false);
+    else if (v.startsWith('id-')) { const c=S.cats.find(x=>x.id===+v.slice(3)); if (c) c.eternal=!c.eternal; }
+    saveGame(); updateTopbar(); renderEternalMenu();
+  });
+}
 
-        // ==================== EVENT ====================
-        document.querySelectorAll('#navbar button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
-        $('overlay').onclick = (e) => { if (e.target === $('overlay')) closeSheet(); };
+function checkAchievements() {
+  if (S.stats.deaths >= 10 && !S._achDeath10) {
+    S._achDeath10 = true;
+    log(`🏆 ACHIEVEMENT: Kolektor Kematian — 10 kematian`, 'ok');
+  }
+  if (S.stats.killedByUser >= 5 && !S._achKiller) {
+    S._achKiller = true;
+    log(`🏆 ACHIEVEMENT: Pembunuh — 5 kucing dibunuh pemain`, 'ok');
+  }
+}
 
-        // ==================== INIT ====================
-        if (!loadGame()) S = newGame();
-        updateTopbar();
-        openTab('cats');
-        setInterval(saveGame, 30000);
-    </script>
+// ==================== EVENT & INIT ====================
+document.querySelectorAll('#navbar button').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
+$('overlay').onclick = e=>{ if (e.target===$('overlay')) closeSheet(); };
+
+if (!loadGame()) S = newGame();
+updateTopbar();
+openTab('cats');
+setInterval(saveGame, 30000);
+
+// Add: kitten roleplay access from cat detail for owned kittens
+</script>
 </body>
-
 </html>

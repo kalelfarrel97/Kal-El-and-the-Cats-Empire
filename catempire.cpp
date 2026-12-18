@@ -2,10 +2,13 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <random>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -42,7 +45,26 @@ enum class CoatColor
     Cinnamon,
     Russet,
     SilverTabby,
-    Amber
+    Amber,
+    Chocolate,
+    Blue,
+    Fawn,
+    Red,
+    Lynx,
+    Marble,
+    Pointed,
+    Van
+};
+enum class Breed
+{
+    Mixed,
+    Persian,
+    Siamese,
+    MaineCoon,
+    Bengal,
+    Ragdoll,
+    Sphynx,
+    British
 };
 enum class Temperament
 {
@@ -64,6 +86,29 @@ enum class Behavior
     HeatRestless,
     UsingLitterBox,
     DirtyNeedsBath
+};
+enum class Season
+{
+    Spring,
+    Summer,
+    Autumn,
+    Winter
+};
+enum class Weather
+{
+    Clear,
+    Rain,
+    Storm,
+    Cloudy
+};
+enum class Disease
+{
+    None,
+    Flu,
+    Parasite,
+    FIP,
+    Panleukopenia,
+    Injury
 };
 
 struct CoatGenotype
@@ -109,6 +154,8 @@ struct BirthEvent
     TemperamentProfile damTemp;
     TemperamentProfile sireTemp;
     bool damWasStressed = false;
+    Breed damBreed = Breed::Mixed;
+    Breed sireBreed = Breed::Mixed;
 };
 
 class Cat;
@@ -129,26 +176,33 @@ struct FallenCatRecord
     std::string fatherName = "Unknown";
     std::string causeOfDeath = "";
     std::string diedOnDate = "";
+    Breed breed = Breed::Mixed;
 };
 
+// ================== GLOBAL ==================
+static bool useEnglish = false;
+static bool lightTheme = false;
+
+std::string tr(const std::string &id, const std::string &en)
+{
+    return useEnglish ? en : id;
+}
+
 // ================== HELPERS ==================
-
-std::string sexToStr(Sex s) { return (s == Sex::Male) ? "Jantan" : "Betina"; }
-
+std::string sexToStr(Sex s) { return s == Sex::Male ? tr("Jantan", "Male") : tr("Betina", "Female"); }
 std::string originToStr(Origin o)
 {
     switch (o)
     {
     case Origin::Domestic:
-        return "Milikmu";
+        return tr("Milikmu", "Owned");
     case Origin::Stray:
         return "Stray";
     case Origin::Feral:
-        return "Liar";
+        return tr("Liar", "Feral");
     }
     return "-";
 }
-
 std::string colorToStr(CoatColor c)
 {
     switch (c)
@@ -185,60 +239,217 @@ std::string colorToStr(CoatColor c)
         return "Silver Tabby";
     case CoatColor::Amber:
         return "Amber";
+    case CoatColor::Chocolate:
+        return "Chocolate";
+    case CoatColor::Blue:
+        return "Blue";
+    case CoatColor::Fawn:
+        return "Fawn";
+    case CoatColor::Red:
+        return "Red";
+    case CoatColor::Lynx:
+        return "Lynx";
+    case CoatColor::Marble:
+        return "Marble";
+    case CoatColor::Pointed:
+        return "Pointed";
+    case CoatColor::Van:
+        return "Van";
     }
     return "-";
 }
-
+std::string breedToStr(Breed b)
+{
+    switch (b)
+    {
+    case Breed::Mixed:
+        return tr("Campuran", "Mixed");
+    case Breed::Persian:
+        return "Persian";
+    case Breed::Siamese:
+        return "Siamese";
+    case Breed::MaineCoon:
+        return "Maine Coon";
+    case Breed::Bengal:
+        return "Bengal";
+    case Breed::Ragdoll:
+        return "Ragdoll";
+    case Breed::Sphynx:
+        return "Sphynx";
+    case Breed::British:
+        return "British Shorthair";
+    }
+    return "-";
+}
 std::string tempToStr(Temperament t)
 {
     switch (t)
     {
     case Temperament::Shy:
-        return "Pemalu";
+        return tr("Pemalu", "Shy");
     case Temperament::Active:
-        return "Aktif";
+        return tr("Aktif", "Active");
     case Temperament::Affectionate:
-        return "Manja";
+        return tr("Manja", "Affectionate");
     case Temperament::Hunter:
-        return "Pemburu";
+        return tr("Pemburu", "Hunter");
     }
     return "-";
 }
-
 std::string behaviorToStr(Behavior b)
 {
     switch (b)
     {
     case Behavior::Sleeping:
-        return "Tidur lama (hemat energi)";
+        return tr("Tidur", "Sleeping");
     case Behavior::Grooming:
-        return "Grooming (menjilat bulu)";
+        return "Grooming";
     case Behavior::Kneading:
-        return "Kneading (menguleni aman)";
+        return "Kneading";
     case Behavior::Scratching:
-        return "Menggaruk & menandai wilayah";
+        return tr("Menggaruk", "Scratching");
     case Behavior::PurringComfort:
-        return "Mendengkur (nyaman/rileks)";
+        return tr("Mendengkur nyaman", "Purring comfort");
     case Behavior::PurringDistress:
-        return "Mendengkur (stres/nyeri/lapar)";
+        return tr("Mendengkur stres", "Purring distress");
     case Behavior::PlayingKitten:
-        return "Bermain agresif-latihan";
+        return tr("Bermain", "Playing");
     case Behavior::Nursing:
-        return "Menyusui & merawat anak";
+        return tr("Menyusui", "Nursing");
     case Behavior::HeatRestless:
-        return "Gelisah masa birahi";
+        return tr("Gelisah birahi", "Heat restless");
     case Behavior::UsingLitterBox:
-        return "Buang air di litter box";
+        return tr("Buang air", "Litter box");
     case Behavior::DirtyNeedsBath:
-        return "Bulu kotor (perlu mandi)";
+        return tr("Bulu kotor", "Dirty");
     }
     return "-";
 }
-
+std::string diseaseToStr(Disease d)
+{
+    switch (d)
+    {
+    case Disease::None:
+        return "-";
+    case Disease::Flu:
+        return tr("Flu Kucing", "Cat Flu");
+    case Disease::Parasite:
+        return tr("Parasit", "Parasite");
+    case Disease::FIP:
+        return "FIP";
+    case Disease::Panleukopenia:
+        return "Panleukopenia";
+    case Disease::Injury:
+        return tr("Luka", "Injury");
+    }
+    return "-";
+}
+bool isDiseaseContagious(Disease d)
+{
+    return d == Disease::Flu || d == Disease::Parasite || d == Disease::Panleukopenia;
+}
+int diseaseHealWeeks(Disease d)
+{
+    switch (d)
+    {
+    case Disease::Flu:
+        return 3;
+    case Disease::Parasite:
+        return 4;
+    case Disease::FIP:
+        return 8;
+    case Disease::Panleukopenia:
+        return 6;
+    case Disease::Injury:
+        return 2;
+    default:
+        return 0;
+    }
+}
+int diseaseHealthDrain(Disease d)
+{
+    switch (d)
+    {
+    case Disease::Flu:
+        return 4;
+    case Disease::Parasite:
+        return 5;
+    case Disease::FIP:
+        return 8;
+    case Disease::Panleukopenia:
+        return 9;
+    case Disease::Injury:
+        return 2;
+    default:
+        return 0;
+    }
+}
+int diseaseCureCost(Disease d)
+{
+    switch (d)
+    {
+    case Disease::Flu:
+        return 40;
+    case Disease::Parasite:
+        return 60;
+    case Disease::FIP:
+        return 120;
+    case Disease::Panleukopenia:
+        return 100;
+    case Disease::Injury:
+        return 30;
+    default:
+        return 50;
+    }
+}
+std::string seasonToStr(Season s)
+{
+    switch (s)
+    {
+    case Season::Spring:
+        return tr("Musim Semi", "Spring");
+    case Season::Summer:
+        return tr("Musim Panas", "Summer");
+    case Season::Autumn:
+        return tr("Musim Gugur", "Autumn");
+    case Season::Winter:
+        return tr("Musim Dingin", "Winter");
+    }
+    return "-";
+}
+std::string seasonIcon(Season s)
+{
+    switch (s)
+    {
+    case Season::Spring:
+        return "[SPR]";
+    case Season::Summer:
+        return "[SUM]";
+    case Season::Autumn:
+        return "[AUT]";
+    case Season::Winter:
+        return "[WIN]";
+    }
+    return "";
+}
+std::string weatherToStr(Weather w)
+{
+    switch (w)
+    {
+    case Weather::Clear:
+        return tr("Cerah", "Clear");
+    case Weather::Rain:
+        return tr("Hujan", "Rain");
+    case Weather::Storm:
+        return tr("Badai", "Storm");
+    case Weather::Cloudy:
+        return tr("Berawan", "Cloudy");
+    }
+    return "-";
+}
 std::string formatCalendarDate(int totalWeeksElapsed)
 {
-    static const char *monthNames[12] = {
-        "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"};
+    static const char *monthNames[12] = {"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"};
     int zeroWeek = std::max(0, totalWeeksElapsed);
     int year = 2023 + (zeroWeek / 48);
     int remYearWeeks = zeroWeek % 48;
@@ -247,15 +458,18 @@ std::string formatCalendarDate(int totalWeeksElapsed)
     int dayApprox = (weekOfMonth - 1) * 7 + 1;
     std::ostringstream oss;
     oss << std::setfill('0') << std::setw(2) << dayApprox << " "
-        << monthNames[monthIdx] << " " << year << " (Mgg ke-" << weekOfMonth << ")";
+        << monthNames[monthIdx] << " " << year << " (Mgg " << weekOfMonth << ")";
     return oss.str();
 }
-
+Season seasonFromWeek(int week)
+{
+    int idx = (week % 48) / 12;
+    return static_cast<Season>(idx);
+}
 void printDialogue(const std::string &speaker, const std::string &line)
 {
     std::cout << "   [" << speaker << "]: \"" << line << "\"\n";
 }
-
 void setupWindowsConsole()
 {
 #ifdef _WIN32
@@ -263,7 +477,6 @@ void setupWindowsConsole()
     SetConsoleCP(CP_UTF8);
 #endif
 }
-
 void clearScreen()
 {
 #ifdef _WIN32
@@ -272,12 +485,10 @@ void clearScreen()
     std::cout << "\033[2J\033[H" << std::flush;
 #endif
 }
-
 void clearInputLine()
 {
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
-
 int promptInt(const std::string &promptText)
 {
     int x = 0;
@@ -292,20 +503,19 @@ int promptInt(const std::string &promptText)
         }
         if (std::cin.eof())
             return -1;
-        std::cout << "  [!] Input tidak valid. Masukkan angka.\n";
+        std::cout << "  [!] " << tr("Input tidak valid.", "Invalid input.") << "\n";
         std::cin.clear();
         clearInputLine();
     }
 }
-
 void pauseAndClear()
 {
-    std::cout << "\nTekan Enter untuk melanjutkan...";
+    std::cout << "\n"
+              << tr("Tekan Enter...", "Press Enter...");
     std::string dummy;
     std::getline(std::cin, dummy);
     clearScreen();
 }
-
 std::string promptName(const std::string &promptText, const std::string &fallbackName)
 {
     std::cout << promptText;
@@ -317,21 +527,19 @@ std::string promptName(const std::string &promptText, const std::string &fallbac
     size_t last = input.find_last_not_of(" \t\r\n");
     return input.substr(first, last - first + 1);
 }
-
 void writeLengthPrefixedString(std::ostream &out, const std::string &s)
 {
     out << s.size() << ' ';
     out.write(s.data(), static_cast<std::streamsize>(s.size()));
     out << '\n';
 }
-
 bool readLengthPrefixedString(std::istream &in, std::string &outStr)
 {
     size_t len = 0;
     if (!(in >> len))
         return false;
-    char spaceChar = '\0';
-    if (!in.get(spaceChar))
+    char sp = '\0';
+    if (!in.get(sp))
         return false;
     outStr.resize(len);
     if (len > 0 && !in.read(&outStr[0], static_cast<std::streamsize>(len)))
@@ -341,11 +549,8 @@ bool readLengthPrefixedString(std::istream &in, std::string &outStr)
     return true;
 }
 
-// ================== BASE64 (v3.3: untuk export/import) ==================
-
-const std::string BASE64_CHARS =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
+// ================== BASE64 ==================
+const std::string BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 std::string base64Encode(const std::string &input)
 {
     std::string out;
@@ -366,7 +571,6 @@ std::string base64Encode(const std::string &input)
         out.push_back('=');
     return out;
 }
-
 std::string base64Decode(const std::string &input)
 {
     std::vector<int> T(256, -1);
@@ -389,162 +593,161 @@ std::string base64Decode(const std::string &input)
     return out;
 }
 
-// ================== GENETIKA ==================
+// ================== BREED DATA ==================
+struct BreedInfo
+{
+    Breed breed;
+    int bonusHunt, bonusTrust, bonusStress, bonusClean, bonusHealth, bonusEnergy;
+    std::vector<CoatColor> favoredColors;
+};
+const std::vector<BreedInfo> &breedData()
+{
+    static const std::vector<BreedInfo> data = {
+        {Breed::Mixed, 0, 0, 0, 0, 0, 0, {}},
+        {Breed::Persian, 0, 0, -5, 10, 0, 0, {CoatColor::White, CoatColor::Cream, CoatColor::SilverTabby, CoatColor::Bicolor}},
+        {Breed::Siamese, 10, 5, 0, 0, 0, 0, {CoatColor::Pointed, CoatColor::Cream, CoatColor::Lilac}},
+        {Breed::MaineCoon, 15, 0, 0, 0, 5, 0, {CoatColor::Tabby, CoatColor::Black, CoatColor::Smoke}},
+        {Breed::Bengal, 20, 0, 0, 0, 0, -10, {CoatColor::Marble, CoatColor::SilverTabby, CoatColor::Orange}},
+        {Breed::Ragdoll, 0, 15, -10, 0, 0, 0, {CoatColor::Pointed, CoatColor::Bicolor, CoatColor::Lilac}},
+        {Breed::Sphynx, 0, 10, 0, -20, 0, 0, {CoatColor::White, CoatColor::Gray}},
+        {Breed::British, 0, 0, 0, 0, 10, -5, {CoatColor::Gray, CoatColor::Blue, CoatColor::Black}},
+    };
+    return data;
+}
+const BreedInfo &getBreedInfo(Breed b)
+{
+    for (const auto &bi : breedData())
+        if (bi.breed == b)
+            return bi;
+    return breedData()[0];
+}
 
+// ================== GENETIKA ==================
 CoatColor phenotypeFromGenotype(Sex sex, const CoatGenotype &g)
 {
     if (g.usePreset)
         return g.presetColor;
     if (g.dominantWhite)
         return CoatColor::White;
-
     if (sex == Sex::Male && !g.hasXXY)
     {
         if (g.x1 == 'O')
-        {
             return g.diluted ? CoatColor::Cream : CoatColor::Orange;
-        }
         if (g.diluted)
-        {
-            if (g.whiteSpotting)
-                return CoatColor::Bicolor;
-            return g.agouti ? CoatColor::Tabby : CoatColor::Gray;
-        }
+            return g.whiteSpotting ? CoatColor::Bicolor : (g.agouti ? CoatColor::Tabby : CoatColor::Gray);
         if (g.smoke)
             return CoatColor::Smoke;
         if (g.whiteSpotting)
             return CoatColor::Tuxedo;
         return g.agouti ? CoatColor::Tabby : CoatColor::Black;
     }
-
     bool hasO = (g.x1 == 'O') || (g.x2 == 'O');
     bool hasNonO = (g.x1 == 'o') || (g.x2 == 'o');
-
     if (hasO && hasNonO)
-    {
         return g.whiteSpotting ? CoatColor::Calico : CoatColor::Tortoiseshell;
-    }
     if (hasO && !hasNonO)
-    {
         return g.diluted ? CoatColor::Cream : CoatColor::Orange;
-    }
     if (g.diluted)
-    {
-        if (g.whiteSpotting)
-            return CoatColor::Bicolor;
-        return g.agouti ? CoatColor::Tabby : CoatColor::Gray;
-    }
+        return g.whiteSpotting ? CoatColor::Bicolor : (g.agouti ? CoatColor::Tabby : CoatColor::Gray);
     if (g.smoke)
         return CoatColor::Smoke;
     if (g.whiteSpotting)
         return CoatColor::Tuxedo;
     return g.agouti ? CoatColor::Tabby : CoatColor::Black;
 }
-
 CoatGenotype genotypeForColor(Sex sex, CoatColor color, std::mt19937 &rng)
 {
     std::uniform_int_distribution<int> coin(0, 1);
     CoatGenotype g;
     g.usePreset = true;
     g.presetColor = color;
-
     switch (color)
     {
     case CoatColor::Orange:
+    case CoatColor::Red:
         g.x1 = 'O';
         g.x2 = (sex == Sex::Female) ? 'O' : ' ';
         g.agouti = true;
-        g.diluted = false;
-        g.whiteSpotting = false;
         break;
     case CoatColor::Calico:
         g.x1 = 'O';
         g.x2 = 'o';
         g.whiteSpotting = true;
         g.agouti = false;
-        g.diluted = false;
         if (sex == Sex::Male)
             g.hasXXY = true;
         break;
     case CoatColor::Tortoiseshell:
         g.x1 = 'O';
         g.x2 = 'o';
-        g.whiteSpotting = false;
         g.agouti = false;
-        g.diluted = false;
         if (sex == Sex::Male)
             g.hasXXY = true;
         break;
     case CoatColor::Cream:
     case CoatColor::Amber:
+    case CoatColor::Fawn:
         g.x1 = 'O';
         g.x2 = (sex == Sex::Female) ? 'O' : ' ';
         g.agouti = false;
         g.diluted = true;
-        g.whiteSpotting = false;
         break;
     case CoatColor::Gray:
     case CoatColor::Lilac:
+    case CoatColor::Blue:
+    case CoatColor::Chocolate:
         g.x1 = 'o';
         g.x2 = (sex == Sex::Female) ? 'o' : ' ';
         g.agouti = false;
         g.diluted = true;
-        g.whiteSpotting = false;
         break;
     case CoatColor::Tabby:
     case CoatColor::SilverTabby:
     case CoatColor::Cinnamon:
     case CoatColor::Russet:
+    case CoatColor::Marble:
+    case CoatColor::Lynx:
         g.x1 = 'o';
         g.x2 = (sex == Sex::Female) ? 'o' : ' ';
         g.agouti = true;
-        g.diluted = false;
-        g.whiteSpotting = false;
         break;
     case CoatColor::Bicolor:
     case CoatColor::Tuxedo:
+    case CoatColor::Van:
         g.x1 = 'o';
         g.x2 = (sex == Sex::Female) ? 'o' : ' ';
         g.agouti = (coin(rng) == 0);
-        g.diluted = false;
         g.whiteSpotting = true;
         break;
     case CoatColor::Smoke:
+    case CoatColor::Pointed:
         g.x1 = 'o';
         g.x2 = (sex == Sex::Female) ? 'o' : ' ';
         g.agouti = false;
-        g.diluted = false;
         g.smoke = true;
         break;
     case CoatColor::Black:
         g.x1 = 'o';
         g.x2 = (sex == Sex::Female) ? 'o' : ' ';
         g.agouti = false;
-        g.diluted = false;
-        g.whiteSpotting = false;
         break;
     case CoatColor::White:
         g.dominantWhite = true;
         g.x1 = 'o';
         g.x2 = (sex == Sex::Female) ? 'o' : ' ';
         g.agouti = false;
-        g.diluted = false;
-        g.whiteSpotting = false;
         break;
     }
     return g;
 }
-
 CoatGenotype inheritCoatGenotype(Sex childSex, const CoatGenotype &sire,
                                  const CoatGenotype &dam, std::mt19937 &rng)
 {
     std::uniform_int_distribution<int> half(0, 1);
     std::uniform_int_distribution<int> rareRoll(1, 1000);
-
     CoatGenotype child;
     child.usePreset = false;
     char damX = (half(rng) == 0) ? dam.x1 : dam.x2;
-
     if (childSex == Sex::Female)
     {
         child.x1 = damX;
@@ -560,7 +763,6 @@ CoatGenotype inheritCoatGenotype(Sex childSex, const CoatGenotype &sire,
             child.x2 = (dam.x1 == damX) ? dam.x2 : dam.x1;
         }
     }
-
     child.agouti = (sire.agouti && half(rng) == 0) || (dam.agouti && half(rng) == 0);
     child.diluted = sire.diluted && dam.diluted;
     child.whiteSpotting = (sire.whiteSpotting && half(rng) == 0) || (dam.whiteSpotting && half(rng) == 0);
@@ -568,7 +770,6 @@ CoatGenotype inheritCoatGenotype(Sex childSex, const CoatGenotype &sire,
     child.dominantWhite = (sire.dominantWhite && half(rng) == 0) || (dam.dominantWhite && half(rng) == 0);
     return child;
 }
-
 TemperamentProfile initialTemperament(Origin origin, int seedIndex, std::mt19937 &rng)
 {
     std::uniform_int_distribution<int> pick(0, 3);
@@ -592,7 +793,6 @@ TemperamentProfile initialTemperament(Origin origin, int seedIndex, std::mt19937
         prof.secondary = Temperament::Active;
     return prof;
 }
-
 TemperamentProfile inheritTemperament(const TemperamentProfile &sire,
                                       const TemperamentProfile &dam,
                                       bool damWasStressed,
@@ -605,10 +805,8 @@ TemperamentProfile inheritTemperament(const TemperamentProfile &sire,
         child.primary = pool[roll(rng) % pool.size()];
     else
         child.primary = static_cast<Temperament>(roll(rng) % 4);
-
     if (damWasStressed && roll(rng) <= 35)
         child.primary = Temperament::Shy;
-
     child.secondary = pool[(roll(rng) + 1) % pool.size()];
     if (child.secondary == child.primary)
     {
@@ -618,9 +816,19 @@ TemperamentProfile inheritTemperament(const TemperamentProfile &sire,
     }
     return child;
 }
+Breed inheritBreed(Breed sire, Breed dam, std::mt19937 &rng)
+{
+    if (sire == dam)
+        return sire;
+    int r = rng() % 100;
+    if (r < 40)
+        return sire;
+    if (r < 80)
+        return dam;
+    return Breed::Mixed;
+}
 
 // ================== CAT ==================
-
 class Cat
 {
 public:
@@ -630,6 +838,7 @@ public:
     Origin origin;
     CoatGenotype genotype;
     CoatColor color;
+    Breed breed = Breed::Mixed;
     TemperamentProfile temperament;
     int ageWeeks;
     bool neutered = false;
@@ -637,6 +846,8 @@ public:
 
     std::string motherName = "Unknown";
     std::string fatherName = "Unknown";
+    int motherId = -1;
+    int fatherId = -1;
 
     int hunger = 80, thirst = 85, energy = 80, health = 95, stress = 20, trust = 50;
     int cleanliness = 85, bladderNeed = 20, huntingSkill = 30, litterSkill = 0;
@@ -652,30 +863,54 @@ public:
     int nursingWeeksLeft = 0;
 
     Behavior currentBehavior = Behavior::Sleeping;
+    Disease disease = Disease::None;
+    int diseaseWeeks = 0;
+
+    int statLifetimeWeeks = 0;
+    int statHuntWins = 0, statHuntTotal = 0;
+    int statDuelWins = 0, statDuelTotal = 0;
+    int statKittens = 0;
+    int statCared = 0;
+    int statSickCount = 0;
+
+    std::vector<int> friends;
+    std::vector<int> rivals;
+    std::vector<std::string> diary;
+    int legacyHealth = 0;
+
+    // v4.0 ROLEPLAY STATES
+    int bondWithOwner = 0;
+    int trauma = 0;
+    int trustInOwner = 50;
+    bool hasKittens = false;
 
     Cat() : id(0), name("Cat"), sex(Sex::Male), origin(Origin::Stray),
             color(CoatColor::Tabby), ageWeeks(52) {}
 
     Cat(int id, std::string name, Sex sex, Origin origin, CoatColor col,
-        int ageWeeks, int seedIndex, std::mt19937 &rng)
-        : id(id), name(std::move(name)), sex(sex), origin(origin),
+        int ageWeeks, int seedIndex, std::mt19937 &rng, Breed b = Breed::Mixed)
+        : id(id), name(std::move(name)), sex(sex), origin(origin), breed(b),
           genotype(genotypeForColor(sex, col, rng)),
           color(phenotypeFromGenotype(sex, genotype)),
           temperament(initialTemperament(origin, seedIndex, rng)),
-          ageWeeks(ageWeeks)
+          ageWeeks(ageWeeks), statLifetimeWeeks(ageWeeks)
     {
         initStatsByOriginAndTemp();
+        applyBreedBonus();
     }
 
     Cat(int id, std::string name, Sex sex, Origin origin,
         const CoatGenotype &geno, const TemperamentProfile &temp, int ageWeeks,
-        std::string mother = "Unknown", std::string father = "Unknown")
-        : id(id), name(std::move(name)), sex(sex), origin(origin),
+        std::string mother = "Unknown", std::string father = "Unknown",
+        Breed b = Breed::Mixed)
+        : id(id), name(std::move(name)), sex(sex), origin(origin), breed(b),
           genotype(geno), color(phenotypeFromGenotype(sex, geno)),
           temperament(temp), ageWeeks(ageWeeks),
-          motherName(std::move(mother)), fatherName(std::move(father))
+          motherName(std::move(mother)), fatherName(std::move(father)),
+          statLifetimeWeeks(ageWeeks)
     {
         initStatsByOriginAndTemp();
+        applyBreedBonus();
     }
 
     void initStatsByOriginAndTemp()
@@ -686,6 +921,7 @@ public:
             stress = 15;
             huntingSkill = 30;
             cleanliness = 90;
+            bondWithOwner = 60;
         }
         else if (origin == Origin::Stray)
         {
@@ -693,6 +929,7 @@ public:
             stress = 35;
             huntingSkill = 55;
             cleanliness = 55;
+            bondWithOwner = 20;
         }
         else
         {
@@ -700,43 +937,148 @@ public:
             stress = 60;
             huntingSkill = 75;
             cleanliness = 45;
+            bondWithOwner = 5;
+            trauma = 30;
         }
-
         if (temperament.primary == Temperament::Hunter || temperament.secondary == Temperament::Hunter)
             huntingSkill = std::min(100, huntingSkill + 15);
         if (temperament.primary == Temperament::Affectionate)
+        {
             trust = std::min(maxTrustCap(), trust + 10);
+            bondWithOwner = std::min(100, bondWithOwner + 15);
+        }
         if (temperament.primary == Temperament::Shy)
+        {
             stress = std::min(100, stress + 10);
+            trauma = std::min(100, trauma + 10);
+        }
         if (ageWeeks >= 12)
             litterSkill = (origin == Origin::Feral) ? 45 : 80;
     }
 
+    void applyBreedBonus()
+    {
+        const auto &bi = getBreedInfo(breed);
+        huntingSkill = std::max(0, std::min(100, huntingSkill + bi.bonusHunt));
+        trust = std::max(0, std::min(maxTrustCap(), trust + bi.bonusTrust));
+        stress = std::max(0, std::min(100, stress + bi.bonusStress));
+        cleanliness = std::max(0, std::min(100, cleanliness + bi.bonusClean));
+        health = std::max(0, std::min(100, health + bi.bonusHealth));
+        energy = std::max(0, std::min(100, energy + bi.bonusEnergy));
+    }
+
     bool isKitten() const { return ageWeeks < 26; }
-    bool isJuvenile() const { return ageWeeks >= 26 && ageWeeks < 48; }
     bool isNeonatal() const { return ageWeeks < 3; }
     bool isSenior() const { return ageWeeks >= 520; }
     bool isOwned() const { return origin == Origin::Domestic; }
     bool isEternal() const { return eternal; }
+    bool hasDisease() const { return disease != Disease::None; }
 
     bool canBreed() const
     {
-        return !neutered && ageWeeks >= 26 && ageWeeks <= 468 && health >= 65 && !pregnant && !nursing;
+        return !neutered && ageWeeks >= 26 && ageWeeks <= 468 && health >= 65 && !pregnant && !nursing && !hasDisease();
     }
-
     bool canBeBoostedToHeat() const
     {
-        return sex == Sex::Female && !neutered && ageWeeks >= 24 && ageWeeks <= 468 && health >= 60 && !pregnant && !nursing && !inHeat;
+        return sex == Sex::Female && !neutered && ageWeeks >= 24 && ageWeeks <= 468 && health >= 60 && !pregnant && !nursing && !inHeat && !hasDisease();
     }
-
     int maxTrustCap() const
     {
-        if (origin == Origin::Feral && ageWeeks > 16)
-            return 55;
-        return 100;
+        return (origin == Origin::Feral && ageWeeks > 16) ? 55 : 100;
+    }
+    void rename(const std::string &newName) { name = newName; }
+    void addDiary(const std::string &entry, int week)
+    {
+        diary.push_back("[Mgg " + std::to_string(week) + "] " + entry);
+        if (diary.size() > 50)
+            diary.erase(diary.begin());
     }
 
-    void rename(const std::string &newName) { name = newName; }
+    // ========== v4.0 ROLEPLAY DIALOGS ==========
+    std::string getPetDialog()
+    {
+        static std::vector<std::string> shy = {"Mrr... pelan-pelan ya...", "A-aku suka... tapi takut...", "Kamu... baik sekali..."};
+        static std::vector<std::string> act = {"Mrrp! Lagi! Lagi!", "Yeay! Aku suka!", "Kamu jago mengelus!"};
+        static std::vector<std::string> aff = {"Purrr... aku mencintaimu...", "Mmm... jangan berhenti...", "Kamu yang terbaik..."};
+        static std::vector<std::string> hun = {"Hmm... tanganmu hangat...", "Mrrp... aku izinkan...", "Kamu... layak dipercaya..."};
+        std::vector<std::string> *pool = &aff;
+        if (temperament.primary == Temperament::Shy)
+            pool = &shy;
+        else if (temperament.primary == Temperament::Active)
+            pool = &act;
+        else if (temperament.primary == Temperament::Hunter)
+            pool = &hun;
+        return (*pool)[std::rand() % pool->size()];
+    }
+    std::string getFeedDialog()
+    {
+        static std::vector<std::string> d = {"Mrrp-nyaww! Enak!", "Terima kasih...", "Mmm... lezat!"};
+        return d[std::rand() % d.size()];
+    }
+    std::string getHugDialog()
+    {
+        static std::vector<std::string> d = {"Mrr... hangat...", "Purrr... nyaman...", "Mmm... jangan lepas..."};
+        return d[std::rand() % d.size()];
+    }
+
+    // ========== v4.0 ROLEPLAY ACTIONS ==========
+    void roleplayPet()
+    {
+        bondWithOwner = std::min(100, bondWithOwner + 5);
+        trust = std::min(maxTrustCap(), trust + 3);
+        stress = std::max(0, stress - 5);
+        std::cout << "  [Kamu] \"Sini, " << name << "... biar aku elus kepalamu.\"\n";
+        std::cout << "  [" << name << "] \"" << getPetDialog() << "\"\n";
+        std::cout << "  -> Bond +5, Trust +3, Stress -5.\n";
+    }
+    void roleplayTalk()
+    {
+        bondWithOwner = std::min(100, bondWithOwner + 3);
+        std::cout << "  [Kamu] \"Kamu kucing paling hebat, " << name << ".\"\n";
+        std::cout << "  [" << name << "] \"Mrr... terima kasih...\"\n";
+        std::cout << "  -> Bond +3.\n";
+    }
+    void roleplayHug()
+    {
+        if (trauma > 60)
+        {
+            std::cout << "  [" << name << "] \"Hiss! Jangan sentuh aku!\"\n";
+            stress = std::min(100, stress + 10);
+            return;
+        }
+        bondWithOwner = std::min(100, bondWithOwner + 12);
+        trust = std::min(maxTrustCap(), trust + 5);
+        stress = std::max(0, stress - 15);
+        std::cout << "  [Kamu] \"Sini, " << name << "... peluk erat.\"\n";
+        std::cout << "  [" << name << "] \"" << getHugDialog() << "\"\n";
+        std::cout << "  -> Bond +12, Trust +5, Stress -15.\n";
+    }
+    void roleplayScold()
+    {
+        bondWithOwner = std::max(0, bondWithOwner - 15);
+        trust = std::max(0, trust - 10);
+        stress = std::min(100, stress + 20);
+        trauma = std::min(100, trauma + 15);
+        std::cout << "  [Kamu] \"" << name << "! Jangan begitu!\"\n";
+        std::cout << "  [" << name << "] \"Hiss... maafkan aku...\"\n";
+        std::cout << "  -> Bond -15, Trust -10, Stress +20, Trauma +15.\n";
+    }
+    void roleplayHit()
+    {
+        if (eternal)
+        {
+            std::cout << "  [ETERNAL] " << name << " tidak bisa dilukai.\n";
+            return;
+        }
+        bondWithOwner = std::max(0, bondWithOwner - 40);
+        trust = std::max(0, trust - 30);
+        stress = std::min(100, stress + 40);
+        trauma = std::min(100, trauma + 50);
+        health = std::max(5, health - 25);
+        std::cout << "  [Kamu] (memukul " << name << "...)\n";
+        std::cout << "  [" << name << "] \"HISS-MEOW! SAKIT! JANGAN!\"\n";
+        std::cout << "  -> Bond -40, Trust -30, Health -25, Trauma +50.\n";
+    }
 
     int adoptionValue() const
     {
@@ -745,9 +1087,8 @@ public:
         int val = isKitten() ? 130 : 95;
         val += trust * 2;
         val += litterSkill;
-        if (color == CoatColor::Calico || color == CoatColor::Tortoiseshell ||
-            color == CoatColor::White || color == CoatColor::Orange || color == CoatColor::Smoke)
-            val += 25;
+        if (breed != Breed::Mixed)
+            val += 40;
         if (temperament.primary == Temperament::Affectionate)
             val += 25;
         if (vaccinated)
@@ -765,11 +1106,7 @@ public:
         if (isNeonatal() && !hasKittenFormula && !nursing)
         {
             if (!quiet)
-            {
-                std::cout << "  [!] " << name << " masih neonatal (<3 mgg) dan butuh induk menyusui atau Kitten Formula!\n";
-                printDialogue(name, "Meow... aku masih terlalu kecil, butuh susu hangat!");
-                printDialogue("Kamu", "Sabar ya " + name + ", kita siapkan formula atau dampingi induknya.");
-            }
+                std::cout << "  [!] " << name << " " << tr("neonatal butuh formula", "neonatal needs formula") << "\n";
             stress = std::min(100, stress + 10);
             return false;
         }
@@ -781,10 +1118,6 @@ public:
             bladderNeed = std::min(100, bladderNeed + 15);
             didAction = true;
         }
-        else if (hunger < 95 && !quiet)
-        {
-            std::cout << "  [!] Stok makanan habis!\n";
-        }
         if (thirst < 95 && waterStock > 0)
         {
             waterStock--;
@@ -792,26 +1125,18 @@ public:
             bladderNeed = std::min(100, bladderNeed + 15);
             didAction = true;
         }
-        else if (thirst < 95 && !quiet)
-        {
-            std::cout << "  [!] Stok air minum habis!\n";
-        }
         if (didAction)
         {
+            statCared++;
+            bondWithOwner = std::min(100, bondWithOwner + 3);
             if (hunger >= 70 && thirst >= 70)
                 health = std::min(100, health + 4);
             if (!quiet)
             {
-                std::cout << "  -> " << name << " makan & minum (Kenyang: " << hunger
-                          << "%, Segar: " << thirst << "%, Toilet: " << bladderNeed << "%).\n";
-                printDialogue("Kamu", "Ini makanan dan air segar buat kamu, " + name + ".");
-                printDialogue(name, "Mrrp-nyaww! Enak sekali, terima kasih!");
+                std::cout << "  [Kamu] \"Ini makanan untukmu, " << name << ".\"\n";
+                std::cout << "  [" << name << "] \"" << getFeedDialog() << "\"\n";
+                std::cout << "  -> " << name << " " << tr("makan & minum", "ate & drank") << "\n";
             }
-        }
-        else if (!quiet)
-        {
-            std::cout << "  [i] " << name << " sudah kenyang (" << hunger << "%) & cukup minum (" << thirst << "%).\n";
-            printDialogue(name, "Purr... perutku dan tenggorokanku sudah puas.");
         }
         return didAction;
     }
@@ -821,38 +1146,28 @@ public:
         if (isNeonatal())
         {
             cleanliness = std::min(100, cleanliness + 20);
-            if (!quiet)
-            {
-                std::cout << "  -> " << name << " diseka kain hangat (Bersih: " << cleanliness << "%).\n";
-                printDialogue("Kamu", "Pelan-pelan ya, kita seka pakai kain hangat.");
-                printDialogue(name, "Mew... hangat dan nyaman.");
-            }
             return true;
         }
         if (cleanliness >= 85)
-        {
-            if (!quiet)
-            {
-                std::cout << "  [i] Bulu " << name << " sudah bersih (" << cleanliness << "%).\n";
-                printDialogue(name, "Bulu " + colorToStr(color) + "-ku sudah rapi dan wangi!");
-            }
             return false;
-        }
         int stressAdd = (origin == Origin::Feral) ? 18 : 8;
         if (eq.groomingKits > 0)
             stressAdd = std::max(2, stressAdd - 5);
-
         cleanliness = std::min(100, cleanliness + 45);
         stress = std::min(100, stress + stressAdd);
         health = std::min(100, health + 5);
-        currentBehavior = Behavior::Grooming;
+        statCared++;
         if (!quiet)
         {
-            std::cout << "  -> " << name << " selesai mandi & grooming (Bersih: " << cleanliness
-                      << "%, Stres: " << stress << "%).\n";
-            printDialogue("Kamu", "Sudah bersih sekarang, " + name + ". Ayo kita sisir bulunya.");
-            printDialogue(name, origin == Origin::Feral ? "Hiss-mrr... agak kaget, tapi buluku jadi enteng."
-                                                        : "Mrr-purr... segar sekali rasanya!");
+            if (origin == Origin::Feral)
+            {
+                std::cout << "  [" << name << "] \"HISS! AIR! AKU BENCI AIR!\"\n";
+            }
+            else
+            {
+                std::cout << "  [" << name << "] \"Mrr... sejuk... bersih...\"\n";
+            }
+            std::cout << "  -> " << name << " " << tr("mandi & grooming", "bathed") << "\n";
         }
         return true;
     }
@@ -863,31 +1178,15 @@ public:
         {
             bladderNeed = 0;
             cleanliness = std::min(100, cleanliness + 10);
-            if (!quiet)
-            {
-                std::cout << "  -> Stimulasi buang air " << name << " berhasil.\n";
-                printDialogue("Kamu", "Nah, sudah lega ya sayang.");
-                printDialogue(name, "Mew... nyaman.");
-            }
             return true;
         }
         if (eq.litterBoxes <= 0)
         {
-            if (!quiet)
-            {
-                std::cout << "  [!] Tidak ada Litter Box! " << name << " stres.\n";
-                printDialogue(name, "Meow?! Mana litter box-nya? Aku bingung!");
-            }
             stress = std::min(100, stress + 15);
             return false;
         }
         if (eq.litterCleanliness < 25)
         {
-            if (!quiet)
-            {
-                std::cout << "  [!] Litter Box kotor (" << eq.litterCleanliness << "%). Bersihkan pasir dulu!\n";
-                printDialogue(name, "Ugh, pasirnya terlalu kotor... aku tunggu dibersihkan dulu.");
-            }
             stress = std::min(100, stress + 10);
             return false;
         }
@@ -895,178 +1194,86 @@ public:
         eq.litterCleanliness = std::max(0, eq.litterCleanliness - 3);
         litterSkill = std::min(100, litterSkill + (isKitten() ? 15 : 5));
         stress = std::max(0, stress - 8);
-        currentBehavior = Behavior::UsingLitterBox;
-        if (!quiet)
-        {
-            std::cout << "  -> " << name << " buang air di Litter Box (Bersih Pasir: " << eq.litterCleanliness << "%).\n";
-            printDialogue("Kamu", "Pintar, " + name + " pakai litter box dengan tertib.");
-            printDialogue(name, "Mrrp! Sudah beres dan rapi.");
-        }
+        statCared++;
         return true;
     }
 
     bool interactPlay(const Equipment &eq, bool quiet = false)
     {
         if (isNeonatal())
-        {
-            if (!quiet)
-            {
-                std::cout << "  [!] " << name << " masih fase awal, jaga kehangatannya saja.\n";
-                printDialogue("Kamu", "Tidur dulu ya kecil, aku jaga di dekatmu.");
-            }
             return false;
-        }
         if (stress > 80 && origin == Origin::Feral)
         {
             stress = std::min(100, stress + 8);
-            if (!quiet)
-            {
-                std::cout << "  [!] " << name << " terlalu stres & defensif.\n";
-                printDialogue(name, "Grr-hiss! Beri aku ruang dulu...");
-                printDialogue("Kamu", "Baik, aku tidak memaksamu, " + name + ".");
-            }
             return false;
         }
         int stressDrop = (temperament.primary == Temperament::Shy) ? 10 : 16;
         stress = std::max(0, stress - stressDrop);
-
         int trustGain = (temperament.primary == Temperament::Affectionate) ? 10 : 6;
         if (neutered)
             trustGain += 2;
         trust = std::min(maxTrustCap(), trust + trustGain);
-
         if (eq.toys > 0 && energy >= 20)
         {
             energy -= 12;
             int skillGain = (temperament.primary == Temperament::Active || temperament.primary == Temperament::Hunter) ? 7 : 4;
             huntingSkill = std::min(100, huntingSkill + skillGain);
-            currentBehavior = isKitten() ? Behavior::PlayingKitten : Behavior::PurringComfort;
-            if (!quiet)
-            {
-                std::cout << "  -> Main & sosialisasi " << name << " (Trust: " << trust
-                          << "%, Stres: " << stress << "%, Berburu: " << huntingSkill << "%).\n";
-                printDialogue("Kamu", "Tangkap mainannya, " + name + "!");
-                printDialogue(name, "Mrr-lompat! Seru banget main bareng kamu!");
-            }
         }
-        else
-        {
-            currentBehavior = (trust >= 65) ? Behavior::Kneading : Behavior::PurringComfort;
-            if (!quiet)
-            {
-                std::cout << "  -> Mengelus lembut " << name << " (Trust: " << trust
-                          << "%, Stres: " << stress << "%).\n";
-                printDialogue("Kamu", "Kucing hebat, " + name + " makin tenang.");
-                printDialogue(name, "Purrrrr... aku suka dielus seperti ini.");
-            }
-        }
+        statCared++;
         return true;
     }
 
     bool vetQuickCheckup(int &money, Equipment &eq, bool quiet = false)
     {
-        if (health >= 90 && stress <= 25)
+        if (health >= 90 && stress <= 25 && !hasDisease())
             return false;
         if (eq.medicineStock > 0)
             eq.medicineStock--;
         else if (money >= 50)
             money -= 50;
         else
-        {
-            if (!quiet)
-                std::cout << "  [!] Dana/obat kurang untuk check-up " << name << ".\n";
             return false;
-        }
         health = std::min(100, health + 35);
         stress = std::max(0, stress - 8);
-        weeksSinceLastCheckup = 0;
-        if (!quiet)
-        {
-            std::cout << "  -> Check-Up " << name << " selesai! Sehat: " << health << "%.\n";
-            printDialogue("Kamu", "Dokter sudah memeriksa " + name + ", sekarang jauh lebih baik.");
-            printDialogue(name, "Mrr-meow... badanku terasa lebih kuat!");
-        }
+        statCared++;
         return true;
     }
 
-    void vetCheckupAndVaccine(int &money, Equipment &eq)
+    void vaccinate(int &money)
     {
-        std::cout << "\n--- Dokter Hewan: " << name << " ---\n"
-                  << "1. Medical Check-Up & Obat (50 koin / 1 obat)\n"
-                  << "2. Vaksinasi (90 koin) [" << (vaccinated ? "Sudah" : "Belum") << "]\n"
-                  << "3. Sterilisasi (" << (sex == Sex::Female ? "140" : "100") << " koin)\n"
-                  << "0. Batal\n";
-        int opt = promptInt("Pilih: ");
-        if (opt == 1)
+        if (vaccinated)
         {
-            if (eq.medicineStock > 0)
-                eq.medicineStock--;
-            else if (money >= 50)
-                money -= 50;
-            else
-            {
-                std::cout << "  [!] Uang tidak cukup (butuh 50 koin).\n";
-                return;
-            }
-            health = std::min(100, health + 35);
-            stress = std::max(0, stress - 5);
-            weeksSinceLastCheckup = 0;
-            std::cout << "  -> Check-Up selesai! Sehat: " << health << "%.\n";
-            printDialogue("Kamu", "Ini obatnya ya " + name + ", biar cepat pulih.");
-            printDialogue(name, "Mrrp... terasa lebih enakan.");
+            std::cout << "  [i] " << tr("Sudah divaksin", "Already vaccinated") << "\n";
+            return;
         }
-        else if (opt == 2)
+        if (ageWeeks < 8)
         {
-            if (vaccinated)
-            {
-                std::cout << "  [i] " << name << " sudah divaksin.\n";
-                return;
-            }
-            if (ageWeeks < 8)
-            {
-                std::cout << "  [!] Usia " << name << " < 8 minggu, belum waktunya vaksin.\n";
-                return;
-            }
-            if (money < 90)
-            {
-                std::cout << "  [!] Uang tidak cukup (butuh 90 koin).\n";
-                return;
-            }
-            money -= 90;
-            vaccinated = true;
-            health = std::min(100, health + 10);
-            weeksSinceLastCheckup = 0;
-            std::cout << "  -> " << name << " berhasil divaksin!\n";
-            printDialogue("Kamu", "Selesai vaksinnya, " + name + ". Perlindungan ekstra buat kamu.");
-            printDialogue(name, "Meow~ siap menjaga kesehatan!");
+            std::cout << "  [!] " << tr("Usia < 8 mgg", "Age < 8 wks") << "\n";
+            return;
         }
-        else if (opt == 3)
+        if (money < 90)
         {
-            sterilize(money);
+            std::cout << "  [!] " << tr("Butuh 90", "Need 90") << "\n";
+            return;
         }
+        money -= 90;
+        vaccinated = true;
+        health = std::min(100, health + 10);
+        std::cout << "  -> " << name << " " << tr("divaksin!", "vaccinated!") << "\n";
     }
 
     void sterilize(int &money)
     {
         if (neutered)
-        {
-            std::cout << "  [!] " << name << " sudah disterilisasi.\n";
             return;
-        }
         if (ageWeeks < 20)
-        {
-            std::cout << "  [!] Usia terlalu muda untuk sterilisasi (< 20 minggu).\n";
             return;
-        }
         if (pregnant || nursing)
-        {
-            std::cout << "  [!] Tidak bisa sterilisasi saat hamil/menyusui.\n";
             return;
-        }
         int cost = (sex == Sex::Female) ? 140 : 100;
         if (money < cost)
         {
-            std::cout << "  [!] Uang kurang (biaya: " << cost << " koin).\n";
+            std::cout << "  [!] " << tr("Butuh", "Need") << " " << cost << "\n";
             return;
         }
         money -= cost;
@@ -1075,48 +1282,32 @@ public:
         health = std::max(10, health - 10);
         stress = std::min(100, stress + 15);
         trust = std::min(maxTrustCap(), trust + 8);
-        weeksSinceLastCheckup = 0;
-        std::cout << "  -> " << name << " disterilisasi (-" << cost << " koin).\n";
-        printDialogue("Kamu", "Istirahat yang cukup ya " + name + ", kamu aman dan disayang.");
-        printDialogue(name, "Purr... terima kasih sudah merawatku.");
+        std::cout << "  -> " << name << " " << tr("disterilisasi", "sterilized") << "\n";
     }
 
-    bool huntPrey(std::mt19937 &rng, int &foodStock, int &waterStock, int &coins, int &preyPool)
+    bool huntPrey(std::mt19937 &rng, int &foodStock, int &waterStock, int &coins, int &preyPool, Season season)
     {
         if (isKitten())
-        {
-            std::cout << "  [!] " << name << " masih kitten, belum siap berburu.\n";
-            printDialogue(name, "Meow! Aku masih latihan melompat dulu.");
             return false;
-        }
         if (pregnant || nursing)
-        {
-            std::cout << "  [!] " << name << " sedang hamil/menyusui.\n";
-            printDialogue(name, "Mrr... aku fokus menjaga kehamilan/anak-anak dulu.");
             return false;
-        }
+        if (hasDisease())
+            return false;
         if (energy < 30 || hunger < 25 || thirst < 25 || health < 35)
-        {
-            std::cout << "  [!] " << name << " belum fit untuk berburu.\n";
-            printDialogue(name, "Mew... tenagaku belum cukup untuk berburu sekarang.");
             return false;
-        }
         if (preyPool <= 0)
-        {
-            std::cout << "  [!] Mangsa di area sedang menipis.\n";
             return false;
-        }
-
         energy -= 25;
         hunger = std::max(0, hunger - 15);
         thirst = std::max(0, thirst - 18);
         cleanliness = std::max(0, cleanliness - 15);
         preyPool = std::max(0, preyPool - 1);
-
+        statHuntTotal++;
         int originBonus = (origin == Origin::Feral) ? 25 : (origin == Origin::Stray ? 12 : -5);
         int tempBonus = (temperament.primary == Temperament::Hunter || temperament.secondary == Temperament::Hunter) ? 12 : 0;
-        int chance = std::clamp(huntingSkill + originBonus + tempBonus - (stress / 4), 10, 92);
-
+        int seasonBonus = (season == Season::Summer) ? 10 : (season == Season::Winter) ? -5
+                                                                                       : 0;
+        int chance = std::clamp(huntingSkill + originBonus + tempBonus + seasonBonus - (stress / 4), 10, 92);
         std::uniform_int_distribution<int> dist(1, 100);
         if (dist(rng) <= chance)
         {
@@ -1126,11 +1317,8 @@ public:
             waterStock = std::min(999, waterStock + 1);
             coins += saleBonus;
             huntingSkill = std::min(100, huntingSkill + 4);
-            currentBehavior = Behavior::PurringComfort;
-            std::cout << "  -> " << name << " sukses berburu! +" << caughtFood
-                      << " makanan, +" << saleBonus << " koin.\n";
-            printDialogue("Kamu", "Hebat sekali hasil buruanmu, " + name + "!");
-            printDialogue(name, "Mrr-nyam! Hasil tangkapan buat koloni kita!");
+            statHuntWins++;
+            std::cout << "  -> " << name << " " << tr("sukses berburu!", "hunt success!") << "\n";
             return true;
         }
         int injury = (origin == Origin::Feral) ? 8 : 14;
@@ -1138,89 +1326,48 @@ public:
             injury = 0;
         health = std::max(5, health - injury);
         stress = std::min(100, stress + 12);
-        currentBehavior = Behavior::PurringDistress;
-        std::cout << "  -> " << name << " gagal berburu (-" << injury << " sehat, +stres, bulu kotor).\n";
-        printDialogue(name, "Hiss-meow... mangsanya lolos dan buluku kotor.");
-        printDialogue("Kamu", "Tidak apa-apa " + name + ", sini kita bersihkan dan istirahat.");
+        std::cout << "  -> " << name << " " << tr("gagal berburu", "hunt fail") << "\n";
         return false;
-    }
-
-    int duelWith(Cat &opponent, std::mt19937 &rng, bool quiet = false)
-    {
-        auto power = [](const Cat &c)
-        {
-            int p = 30;
-            p += c.huntingSkill / 2;
-            p += (c.temperament.primary == Temperament::Hunter) ? 25 : 0;
-            p += (c.temperament.secondary == Temperament::Hunter) ? 12 : 0;
-            p += (c.temperament.primary == Temperament::Active) ? 10 : 0;
-            p += (c.origin == Origin::Feral) ? 15 : (c.origin == Origin::Stray ? 8 : 0);
-            p += c.health / 4;
-            p -= c.stress / 5;
-            if (c.isSenior())
-                p -= 15;
-            if (c.isKitten())
-                p -= 30;
-            if (c.pregnant || c.nursing)
-                p -= 25;
-            return std::clamp(p, 5, 150);
-        };
-
-        int myPower = power(*this);
-        int oppPower = power(opponent);
-        int total = myPower + oppPower;
-        std::uniform_int_distribution<int> roll(1, total);
-        int r = roll(rng);
-
-        bool iWin = r <= myPower;
-        int margin = std::abs(myPower - oppPower) / 3 + 8;
-
-        auto applyResult = [](Cat &winner, Cat &loser, int margin)
-        {
-            winner.huntingSkill = std::min(100, winner.huntingSkill + 3);
-            winner.trust = std::min(winner.maxTrustCap(), winner.trust + 2);
-            winner.energy = std::max(0, winner.energy - 15);
-            int wDmg = winner.eternal ? 0 : margin / 3;
-            winner.health = std::max(5, winner.health - wDmg);
-            winner.stress = std::min(100, winner.stress + 8);
-            winner.currentBehavior = Behavior::Scratching;
-
-            loser.huntingSkill = std::max(0, loser.huntingSkill - 3);
-            loser.energy = std::max(0, loser.energy - 25);
-            int lDmg = loser.eternal ? 0 : margin;
-            int floor = loser.eternal ? 25 : 5;
-            loser.health = std::max(floor, loser.health - lDmg);
-            loser.stress = std::min(100, loser.stress + 20);
-            loser.cleanliness = std::max(0, loser.cleanliness - 20);
-            loser.currentBehavior = Behavior::PurringDistress;
-        };
-
-        if (iWin)
-            applyResult(*this, opponent, margin);
-        else
-            applyResult(opponent, *this, margin);
-
-        if (!quiet)
-        {
-            std::cout << "  [DUEL] " << name << " (Power " << myPower << ") vs "
-                      << opponent.name << " (Power " << oppPower << ")\n";
-            std::cout << "  -> " << (iWin ? name : opponent.name) << " MENANG! "
-                      << (iWin ? opponent.name : name) << " kalah dengan -" << margin << " HP.\n";
-            if (this->eternal)
-                std::cout << "  [ETERNAL] " << name << " kebal cedera.\n";
-            if (opponent.eternal)
-                std::cout << "  [ETERNAL] " << opponent.name << " kebal cedera.\n";
-        }
-        return iWin ? 1 : -1;
     }
 
     bool advanceWeek(std::mt19937 &rng, Equipment &eq, bool hasAdultMentor,
                      std::vector<BirthEvent> &birthQueue, const Cat *mateForLitter,
-                     std::string &deathReason, bool quietLog = false)
+                     std::string &deathReason, Season season, bool quietLog = false)
     {
         ageWeeks++;
         weeksSinceLastCheckup++;
+        statLifetimeWeeks++;
         bool damWasStressed = (stress >= 60);
+
+        if (hasDisease())
+        {
+            diseaseWeeks++;
+            int drain = diseaseHealthDrain(disease);
+            int seasonMod = (season == Season::Winter && isDiseaseContagious(disease)) ? 3 : 2;
+            health = std::max(0, health - (drain * seasonMod) / 2);
+            if (diseaseWeeks >= diseaseHealWeeks(disease) && (rng() % 100) < 50)
+            {
+                disease = Disease::None;
+                diseaseWeeks = 0;
+            }
+        }
+        else
+        {
+            int riskPct = (season == Season::Winter) ? 5 : 2;
+            if (cleanliness < 30)
+                riskPct += 3;
+            if (stress > 70)
+                riskPct += 2;
+            if (!vaccinated && !eternal && (int)(rng() % 100) < riskPct)
+            {
+                std::vector<Disease> possible = {Disease::Flu, Disease::Parasite, Disease::Injury};
+                disease = possible[rng() % possible.size()];
+                diseaseWeeks = 0;
+                statSickCount++;
+                if (!quietLog)
+                    std::cout << "  [!] " << name << " " << tr("sakit:", "sick:") << " " << diseaseToStr(disease) << "\n";
+            }
+        }
 
         int hungerDrop = isKitten() ? 28 : (neutered ? 18 : 22);
         int thirstDrop = isKitten() ? 30 : 24;
@@ -1235,9 +1382,10 @@ public:
             hunger = std::max(0, hunger - 12);
             thirst = std::max(0, thirst - 12);
             if (nursingWeeksLeft <= 0)
+            {
                 nursing = false;
+            }
         }
-
         if (!neutered && pregnant)
         {
             gestationWeeks++;
@@ -1249,44 +1397,36 @@ public:
                 gestationWeeks = 0;
                 nursing = true;
                 nursingWeeksLeft = 6;
-
+                hasKittens = true;
+                statKittens += 2 + (rng() % 3);
                 CoatGenotype fallbackSire;
                 TemperamentProfile fallbackSireTemp;
                 fallbackSireTemp.primary = Temperament::Active;
                 fallbackSireTemp.secondary = Temperament::Affectionate;
-
                 CoatGenotype sireGeno = mateForLitter ? mateForLitter->genotype : fallbackSire;
                 TemperamentProfile sireTemp = mateForLitter ? mateForLitter->temperament : fallbackSireTemp;
                 std::string dadName = !mateName.empty() ? mateName : (mateForLitter ? mateForLitter->name : "Unknown");
                 int recordedSireId = mateId;
+                Breed sireBreed = mateForLitter ? mateForLitter->breed : Breed::Mixed;
                 mateId = -1;
                 mateName.clear();
-
-                if (!quietLog)
-                {
-                    std::cout << "  [*] " << name << " siap melahirkan anak kucing!\n";
-                    printDialogue(name, "Mrr-meow... waktunya melahirkan anak-anak kita!");
-                    if (mateForLitter)
-                        printDialogue(mateForLitter->name, "Mrrp~ aku siap menjaga kalian di samping.");
-                }
                 birthQueue.push_back({id, recordedSireId, name, dadName,
-                                      genotype, sireGeno, temperament, sireTemp, damWasStressed});
+                                      genotype, sireGeno, temperament, sireTemp, damWasStressed,
+                                      breed, sireBreed});
             }
         }
-        else if (!neutered && sex == Sex::Female && ageWeeks >= 24 && ageWeeks <= 468 && !nursing && !pregnant)
+        else if (!neutered && sex == Sex::Female && ageWeeks >= 24 && ageWeeks <= 468 && !nursing && !pregnant && !hasDisease())
         {
-            std::uniform_int_distribution<int> heatDist(1, 100);
-            if (!inHeat && heatDist(rng) <= 45)
+            int heatMod = (season == Season::Spring) ? 150 : (season == Season::Winter) ? 70
+                                                                                        : 100;
+            int heatChance = (45 * heatMod) / 100;
+            if (!inHeat && (int)(rng() % 100) < heatChance)
             {
                 inHeat = true;
                 stress = std::min(100, stress + 8);
-                if (!quietLog)
-                    printDialogue(name, "Meoww-mrrp... aku sedang masuk masa birahi nih.");
             }
-            else if (inHeat && heatDist(rng) <= 50)
-            {
+            else if (inHeat && (int)(rng() % 100) < 50)
                 inHeat = false;
-            }
         }
 
         if (!isNeonatal() && bladderNeed >= 70)
@@ -1303,7 +1443,6 @@ public:
                 cleanliness = std::max(0, cleanliness - 15);
             }
         }
-
         if (temperament.primary == Temperament::Shy && eq.nestingBoxes <= 0)
             stress = std::min(100, stress + 8);
         if (temperament.primary == Temperament::Active || temperament.primary == Temperament::Hunter)
@@ -1315,8 +1454,10 @@ public:
                 stress = std::min(100, stress + 5);
         }
         if (temperament.primary == Temperament::Affectionate)
+        {
             trust = std::min(maxTrustCap(), trust + 4);
-
+            bondWithOwner = std::min(100, bondWithOwner + 2);
+        }
         if (!isNeonatal() && litterSkill < 95)
         {
             int gain = 8 + (hasAdultMentor ? 12 : 0) + (eq.litterBoxes > 0 ? 6 : -5);
@@ -1345,6 +1486,10 @@ public:
             healthDelta -= 8;
         if (isSenior())
             healthDelta -= 3;
+        if (season == Season::Winter && health < 50)
+            healthDelta -= 3;
+        if (legacyHealth > 0)
+            healthDelta += legacyHealth / 10;
 
         if (eternal)
         {
@@ -1359,26 +1504,24 @@ public:
 
         if (health <= 0 && !eternal)
         {
-            if (thirst < 15)
-                deathReason = "dehidrasi berat";
+            if (hasDisease())
+                deathReason = std::string(tr("sakit ", "disease ")) + diseaseToStr(disease);
+            else if (thirst < 15)
+                deathReason = tr("dehidrasi berat", "dehydration");
             else if (hunger < 15)
-                deathReason = "malnutrisi dan kelaparan berat";
+                deathReason = tr("malnutrisi", "malnutrition");
             else if (isNeonatal())
-                deathReason = "komplikasi suhu dingin/neonatal";
+                deathReason = tr("komplikasi neonatal", "neonatal");
             else if (isSenior())
-                deathReason = "usia sangat lanjut (" + std::to_string(ageWeeks / 48) + " tahun)";
+                deathReason = tr("usia lanjut", "old age");
             else
-                deathReason = "penyakit/luka berat yang tidak tertangani";
+                deathReason = tr("penyakit/luka", "illness");
             return false;
         }
-        if (ageWeeks >= 768 && !eternal)
+        if (ageWeeks >= 768 && !eternal && (int)(rng() % 100) < 18)
         {
-            std::uniform_int_distribution<int> oldDist(1, 100);
-            if (oldDist(rng) <= 18)
-            {
-                deathReason = "usia tua (" + std::to_string(ageWeeks / 48) + " tahun)";
-                return false;
-            }
+            deathReason = tr("usia tua", "old age");
+            return false;
         }
 
         int sleepGain = (eq.nestingBoxes > 0) ? 45 : 30;
@@ -1409,54 +1552,62 @@ public:
     {
         out << "CAT_BEGIN\n";
         out << id << ' ' << static_cast<int>(sex) << ' ' << static_cast<int>(origin)
-            << ' ' << static_cast<int>(color) << ' ' << ageWeeks << ' ' << (neutered ? 1 : 0)
-            << ' ' << (eternal ? 1 : 0) << '\n';
+            << ' ' << static_cast<int>(color) << ' ' << static_cast<int>(breed)
+            << ' ' << ageWeeks << ' ' << (neutered ? 1 : 0) << ' ' << (eternal ? 1 : 0)
+            << ' ' << static_cast<int>(disease) << ' ' << diseaseWeeks << '\n';
         writeLengthPrefixedString(out, name);
         writeLengthPrefixedString(out, motherName);
         writeLengthPrefixedString(out, fatherName);
         writeLengthPrefixedString(out, mateName);
-
         out << static_cast<int>(genotype.x1) << ' ' << static_cast<int>(genotype.x2) << ' '
             << (genotype.hasXXY ? 1 : 0) << ' ' << (genotype.agouti ? 1 : 0) << ' '
             << (genotype.diluted ? 1 : 0) << ' ' << (genotype.whiteSpotting ? 1 : 0) << ' '
             << (genotype.smoke ? 1 : 0) << ' ' << static_cast<int>(genotype.presetColor) << ' '
             << (genotype.usePreset ? 1 : 0) << ' ' << (genotype.dominantWhite ? 1 : 0) << '\n';
-
         out << static_cast<int>(temperament.primary) << ' ' << static_cast<int>(temperament.secondary) << '\n';
-
         out << hunger << ' ' << thirst << ' ' << energy << ' ' << health << ' ' << stress << ' '
             << trust << ' ' << cleanliness << ' ' << bladderNeed << ' '
             << huntingSkill << ' ' << litterSkill << '\n';
-
         out << (vaccinated ? 1 : 0) << ' ' << weeksSinceLastCheckup << ' '
             << (inHeat ? 1 : 0) << ' ' << (pregnant ? 1 : 0) << ' ' << gestationWeeks << ' '
             << mateId << ' ' << (nursing ? 1 : 0) << ' ' << nursingWeeksLeft << ' '
             << static_cast<int>(currentBehavior) << '\n';
+        out << statLifetimeWeeks << ' ' << statHuntWins << ' ' << statHuntTotal << ' '
+            << statDuelWins << ' ' << statDuelTotal << ' ' << statKittens << ' '
+            << statCared << ' ' << statSickCount << ' ' << legacyHealth << '\n';
+        // v4.0 fields
+        out << bondWithOwner << ' ' << trauma << ' ' << trustInOwner
+            << ' ' << (hasKittens ? 1 : 0) << ' ' << motherId << ' ' << fatherId << '\n';
+        out << friends.size();
+        for (int f : friends)
+            out << ' ' << f;
+        out << '\n';
+        out << rivals.size();
+        for (int r : rivals)
+            out << ' ' << r;
+        out << '\n';
+        out << diary.size() << '\n';
+        for (const auto &d : diary)
+            writeLengthPrefixedString(out, d);
         out << "CAT_END\n";
     }
 
-    static bool loadFromStream(std::istream &in, Cat &outCat, int saveVersion = 4)
+    static bool loadFromStream(std::istream &in, Cat &outCat, int saveVersion = 6)
     {
         std::string tag;
         if (!(in >> tag) || tag != "CAT_BEGIN")
             return false;
-
-        int sx = 0, orig = 0, col = 0, neut = 0, eter = 0;
-        if (!(in >> outCat.id >> sx >> orig >> col >> outCat.ageWeeks >> neut))
+        int sx = 0, orig = 0, col = 0, brd = 0, neut = 0, eter = 0, dis = 0, disW = 0;
+        if (!(in >> outCat.id >> sx >> orig >> col >> brd >> outCat.ageWeeks >> neut >> eter >> dis >> disW))
             return false;
         outCat.sex = static_cast<Sex>(sx);
         outCat.origin = static_cast<Origin>(orig);
         outCat.color = static_cast<CoatColor>(col);
+        outCat.breed = static_cast<Breed>(brd);
         outCat.neutered = (neut != 0);
-        if (!(in >> eter))
-        {
-            in.clear();
-            std::string dummy;
-            std::getline(in, dummy);
-            eter = 0;
-        }
         outCat.eternal = (eter != 0);
-
+        outCat.disease = static_cast<Disease>(dis);
+        outCat.diseaseWeeks = disW;
         if (!readLengthPrefixedString(in, outCat.name))
             return false;
         if (!readLengthPrefixedString(in, outCat.motherName))
@@ -1465,18 +1616,8 @@ public:
             return false;
         if (!readLengthPrefixedString(in, outCat.mateName))
             return false;
-
         int x1Code = 111, x2Code = 111, xxy = 0, ag = 1, dil = 0, ws = 0, sm = 0, pCol = 5, useP = 0, dw = 0;
-        bool ok = false;
-        if (saveVersion >= 4)
-        {
-            ok = static_cast<bool>(in >> x1Code >> x2Code >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP >> dw);
-        }
-        else
-        {
-            ok = static_cast<bool>(in >> x1Code >> x2Code >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP);
-        }
-        if (!ok)
+        if (!(in >> x1Code >> x2Code >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP >> dw))
             return false;
         outCat.genotype.x1 = static_cast<char>(x1Code);
         outCat.genotype.x2 = static_cast<char>(x2Code);
@@ -1488,20 +1629,13 @@ public:
         outCat.genotype.presetColor = static_cast<CoatColor>(pCol);
         outCat.genotype.usePreset = (useP != 0);
         outCat.genotype.dominantWhite = (dw != 0);
-        if (saveVersion < 4 && outCat.genotype.usePreset && outCat.genotype.presetColor == CoatColor::White)
-        {
-            outCat.genotype.dominantWhite = true;
-        }
-
         int t1 = 0, t2 = 1;
         if (!(in >> t1 >> t2))
             return false;
         outCat.temperament.primary = static_cast<Temperament>(t1);
         outCat.temperament.secondary = static_cast<Temperament>(t2);
-
         if (!(in >> outCat.hunger >> outCat.thirst >> outCat.energy >> outCat.health >> outCat.stress >> outCat.trust >> outCat.cleanliness >> outCat.bladderNeed >> outCat.huntingSkill >> outCat.litterSkill))
             return false;
-
         int vac = 0, heat = 0, preg = 0, nurs = 0, beh = 0;
         if (!(in >> vac >> outCat.weeksSinceLastCheckup >> heat >> preg >> outCat.gestationWeeks >> outCat.mateId >> nurs >> outCat.nursingWeeksLeft >> beh))
             return false;
@@ -1510,7 +1644,60 @@ public:
         outCat.pregnant = (preg != 0);
         outCat.nursing = (nurs != 0);
         outCat.currentBehavior = static_cast<Behavior>(beh);
-
+        if (!(in >> outCat.statLifetimeWeeks >> outCat.statHuntWins >> outCat.statHuntTotal >> outCat.statDuelWins >> outCat.statDuelTotal >> outCat.statKittens >> outCat.statCared >> outCat.statSickCount >> outCat.legacyHealth))
+            return false;
+        // v4.0 fields (dengan fallback)
+        int hk = 0;
+        if (!(in >> outCat.bondWithOwner >> outCat.trauma >> outCat.trustInOwner >> hk >> outCat.motherId >> outCat.fatherId))
+        {
+            outCat.bondWithOwner = 30;
+            outCat.trauma = 0;
+            outCat.trustInOwner = 50;
+            outCat.hasKittens = false;
+            outCat.motherId = -1;
+            outCat.fatherId = -1;
+            in.clear();
+            std::string dummy;
+            std::getline(in, dummy);
+        }
+        else
+        {
+            outCat.hasKittens = (hk != 0);
+        }
+        size_t fs = 0;
+        if (in >> fs)
+        {
+            outCat.friends.clear();
+            for (size_t i = 0; i < fs; ++i)
+            {
+                int f;
+                if (in >> f)
+                    outCat.friends.push_back(f);
+            }
+        }
+        size_t rs = 0;
+        if (in >> rs)
+        {
+            outCat.rivals.clear();
+            for (size_t i = 0; i < rs; ++i)
+            {
+                int r;
+                if (in >> r)
+                    outCat.rivals.push_back(r);
+            }
+        }
+        size_t ds = 0;
+        if (in >> ds)
+        {
+            outCat.diary.clear();
+            for (size_t i = 0; i < ds; ++i)
+            {
+                std::string entry;
+                if (!readLengthPrefixedString(in, entry))
+                    break;
+                outCat.diary.push_back(entry);
+            }
+        }
         std::string endTag;
         if (!(in >> endTag) || endTag != "CAT_END")
             return false;
@@ -1520,35 +1707,41 @@ public:
     void printCompactLine() const
     {
         std::cout << "[" << id << "] " << name
-                  << " (" << sexToStr(sex) << ", " << originToStr(origin) << ")\n"
-                  << "    Warna: " << colorToStr(color)
-                  << " | Sifat: " << tempToStr(temperament.primary)
-                  << " | Usia: " << ageWeeks << "mgg";
+                  << " (" << sexToStr(sex) << ", " << originToStr(origin) << ", " << breedToStr(breed) << ")\n"
+                  << "    " << tr("Warna", "Color") << ": " << colorToStr(color)
+                  << " | " << tr("Sifat", "Temp") << ": " << tempToStr(temperament.primary)
+                  << " | " << tr("Usia", "Age") << ": " << ageWeeks << tr("mgg", "wks");
         if (vaccinated)
-            std::cout << " [Vaksin]";
+            std::cout << " [V]";
         if (neutered)
-            std::cout << " [Steril]";
+            std::cout << " [S]";
         if (eternal)
             std::cout << " [ETERNAL]";
         if (inHeat)
-            std::cout << " [Birahi]";
+            std::cout << " [" << tr("Birahi", "Heat") << "]";
         if (pregnant)
-            std::cout << " [Hamil " << gestationWeeks << "/9mgg]";
+            std::cout << " [" << tr("Hamil", "Pregnant") << " " << gestationWeeks << "/9]";
         if (nursing)
-            std::cout << " [Menyusui]";
-        std::cout << "\n    Makan:" << hunger << "% Minum:" << thirst
-                  << "% Bersih:" << cleanliness << "% Sehat:" << health << "% Stres:" << stress << "%\n"
-                  << "    Aksi: " << behaviorToStr(currentBehavior) << "\n";
+            std::cout << " [" << tr("Menyusui", "Nursing") << "]";
+        if (hasDisease())
+            std::cout << " [" << diseaseToStr(disease) << "]";
+        std::cout << "\n    " << tr("Makan", "Hunger") << ":" << hunger << "% "
+                  << tr("Minum", "Thirst") << ":" << thirst << "% "
+                  << tr("Bersih", "Clean") << ":" << cleanliness << "% "
+                  << tr("Sehat", "Health") << ":" << health << "% "
+                  << tr("Stres", "Stress") << ":" << stress << "% "
+                  << "Bond:" << bondWithOwner << "% "
+                  << "Trauma:" << trauma << "%\n";
     }
 };
 
 // ================== GAME ==================
-
 class CatEmpireGame
 {
 private:
-    const std::string defaultSaveFile = "catempire_save.txt";
-    const std::string defaultExportFile = "catempire_export.txt";
+    const std::string defaultSaveFile = "catempire_v4_save.txt";
+    const std::string defaultExportFile = "catempire_v4_export.txt";
+
     int totalWeeksElapsed = 0;
     int money = 1500;
     int foodStock = 40;
@@ -1558,6 +1751,22 @@ private:
     int autoNameCounter = 1;
     bool showAllCats = true;
     bool cheatUnlimitedCoins = false;
+
+    std::map<std::string, bool> achievements;
+    struct GlobalStats
+    {
+        int births = 0, adopted = 0, rescued = 0, duelWins = 0, huntWins = 0;
+        int vaccinated = 0, cured = 0, revived = 0, legacies = 0;
+        int friendships = 0, rivalries = 0, deaths = 0;
+        int euthanized = 0, neglect = 0, accidents = 0;
+        int killedByUser = 0, killedByCat = 0;
+    } stats;
+    Weather weather = Weather::Clear;
+    std::string currentEventName;
+    std::string currentEventDesc;
+    bool eventDiscount = false;
+    bool eventAdoptBonus = false;
+
     Equipment eq;
     std::vector<Cat> cats;
     std::vector<FallenCatRecord> fallenCats;
@@ -1577,59 +1786,39 @@ private:
                 return &c;
         return nullptr;
     }
-
-    bool spendMoney(int amount)
-    {
-        if (cheatUnlimitedCoins)
-            return true;
-        if (money < amount)
-            return false;
-        money -= amount;
-        return true;
-    }
-
     bool requireOwned(Cat *c, const std::string &actionName)
     {
         if (!c)
         {
-            std::cout << "  [!] ID tidak ditemukan.\n";
+            std::cout << "  [!] " << tr("ID tidak ditemukan", "ID not found") << "\n";
             return false;
         }
         if (!c->isOwned())
         {
-            std::cout << "  [!] " << c->name << " bukan kucing milikmu ("
-                      << originToStr(c->origin) << "). Aksi \"" << actionName
-                      << "\" hanya untuk kucing Milikmu.\n";
-            printDialogue(c->name, "Hiss... aku bukan kucingmu, jangan sentuh aku!");
+            std::cout << "  [!] " << c->name << " " << tr("bukan milikmu", "not yours") << "\n";
             return false;
         }
         return true;
     }
-
     bool offerAdoption(Cat &c, const std::string &defaultAsal)
     {
-        std::cout << "\n  " << c.name << " (" << sexToStr(c.sex) << ", " << colorToStr(c.color)
-                  << ") berhasil diselamatkan dari kondisi " << defaultAsal << ".\n"
-                  << "  Adopsi " << c.name << " jadi kucing Milikmu sekarang? (1 = Ya, 2 = Biarkan tetap liar)\n";
-        int opt = promptInt("  Pilih (1/2): ");
+        std::cout << "\n  " << c.name << " (" << sexToStr(c.sex) << ", " << colorToStr(c.color) << ", " << breedToStr(c.breed) << ")\n"
+                  << "  " << tr("Adopsi jadi Milikmu?", "Adopt as yours?") << " (1=Ya, 2=Biarkan liar): ";
+        int opt = promptInt("");
         if (opt == 1)
         {
             c.origin = Origin::Domestic;
             if (c.temperament.primary == Temperament::Affectionate)
                 c.trust = std::min(c.maxTrustCap(), c.trust + 10);
             c.stress = std::max(0, c.stress - 10);
-            std::cout << "  -> [ADOPTI] " << c.name << " resmi jadi kucing Milikmu! Sekarang bisa diberi makan, dimandikan, dan dirawat.\n";
-            printDialogue("Kamu", "Mulai sekarang kamu bagian dari keluarga, " + c.name + "!");
-            printDialogue(c.name, "Mrr-purrrr... aku percaya padamu. Terima kasih sudah mengadopsiku!");
+            c.bondWithOwner = 20;
+            stats.adopted++;
+            std::cout << "  -> [ADOPTI] " << c.name << "\n";
+            c.addDiary(tr("Aku diadopsi!", "I got adopted!"), totalWeeksElapsed);
             return true;
         }
-        std::cout << "  -> " << c.name << " dibiarkan tetap liar (" << originToStr(c.origin)
-                  << "). Bisa diadopsi nanti lewat menu 7-2 lagi atau saat kawin.\n";
-        printDialogue("Kamu", "Baik " + c.name + ", kamu bebas dulu. Kalau mau pulang, pintuku terbuka.");
-        printDialogue(c.name, "Grr-mrr... aku akan mengawasi dari kejauhan dulu.");
         return false;
     }
-
     bool hasAdultMentor() const
     {
         for (const auto &c : cats)
@@ -1640,30 +1829,37 @@ private:
 
     CoatColor promptChooseCoatColor()
     {
-        std::cout << "  Pilih Warna Bulu:\n"
-                  << "   1. Oren         2. Calico       3. Hitam        4. Putih\n"
-                  << "   5. Tortoiseshell 6. Tabby       7. Abu-abu      8. Bicolor\n"
-                  << "   9. Krem        10. Smoke       11. Tuxedo       12. Lilac\n"
-                  << "  13. Cinnamon    14. Russet      15. Silver Tabby 16. Amber\n";
-        int cOpt = promptInt("  Pilih nomor warna (1-16): ");
-        cOpt = std::clamp(cOpt, 1, 16);
+        std::cout << "  " << tr("Pilih Warna", "Choose Color") << " (1-24):\n";
+        for (int i = 0; i < 24; ++i)
+        {
+            std::cout << "  " << std::setw(2) << (i + 1) << ". " << colorToStr(static_cast<CoatColor>(i));
+            if ((i + 1) % 4 == 0)
+                std::cout << "\n";
+        }
+        int cOpt = promptInt("  #: ");
+        cOpt = std::clamp(cOpt, 1, 24);
         return static_cast<CoatColor>(cOpt - 1);
     }
-
+    Breed promptChooseBreed()
+    {
+        std::cout << "  " << tr("Pilih Ras", "Choose Breed") << ":\n";
+        for (int i = 0; i < 8; ++i)
+            std::cout << "  " << (i + 1) << ". " << breedToStr(static_cast<Breed>(i)) << "\n";
+        int bOpt = promptInt("  #: ");
+        bOpt = std::clamp(bOpt, 1, 8);
+        return static_cast<Breed>(bOpt - 1);
+    }
     int promptQuantity(const std::string &label, int unitPrice, int maxAllowed = 999)
     {
-        int qty = promptInt("  Jumlah " + label + " yang ingin dibeli (" + std::to_string(unitPrice) + " koin/unit, 0 = batal): ");
+        int qty = promptInt("  " + tr("Jumlah ", "Amount ") + label + " (" + std::to_string(unitPrice) + tr(" koin/unit, 0=batal): ", " coins/unit, 0=cancel): "));
         if (qty <= 0)
             return 0;
         if (qty > maxAllowed)
-        {
-            std::cout << "  [i] Jumlah dibatasi maksimal " << maxAllowed << " per transaksi.\n";
             qty = maxAllowed;
-        }
         long long totalCost = static_cast<long long>(qty) * unitPrice;
         if (!cheatUnlimitedCoins && totalCost > money)
         {
-            std::cout << "  [!] Koin tidak cukup (butuh " << totalCost << " koin, punya " << money << " koin).\n";
+            std::cout << "  [!] " << tr("Koin tidak cukup", "Not enough coins") << "\n";
             return 0;
         }
         if (!cheatUnlimitedCoins)
@@ -1671,350 +1867,847 @@ private:
         return qty;
     }
 
-    void feedAndDrinkMenu()
+    void checkAchievements()
     {
-        std::cout << "\n--- Makan & Minum ---\n1. Satu Kucing (by ID)\n2. SEMUA Kucing Milikmu\n0. Batal\n";
-        int opt = promptInt("Pilih: ");
-        if (opt == 1)
+        struct Ach
         {
-            int id = promptInt("ID kucing: ");
-            Cat *c = findCatById(id);
-            if (requireOwned(c, "memberi makan"))
-                c->feedAndDrink(foodStock, waterStock, eq.hasKittenFormula, false);
-        }
-        else if (opt == 2)
+            std::string id, name, desc;
+            int reward;
+            std::function<bool()> check;
+        };
+        std::vector<Ach> list = {
+            {"first_cat", "Kucing Pertama", "Punya 1 kucing", 100, [this]
+             { return cats.size() >= 1; }},
+            {"ten_cats", "Kolektor Kucing", "Punya 10 kucing", 200, [this]
+             { return cats.size() >= 10; }},
+            {"fifty_cats", "Legenda Koloni", "Punya 50 kucing", 1000, [this]
+             { return cats.size() >= 50; }},
+            {"first_birth", "Peternak Pemula", "1 anak lahir", 100, [this]
+             { return stats.births >= 1; }},
+            {"first_duel", "Duelist Pemula", "1 duel menang", 50, [this]
+             { return stats.duelWins >= 1; }},
+            {"first_hunt", "Pemburu Pemula", "1 berburu sukses", 50, [this]
+             { return stats.huntWins >= 1; }},
+            {"first_vaccine", "Dokter Pemula", "Vaksin 1 kucing", 100, [this]
+             { return stats.vaccinated >= 1; }},
+            {"all_colors", "Kolektor Warna", "Punya 16 warna", 1000, [this]
+             {
+                 std::set<int> cs;
+                 for (auto &c : cats)
+                     cs.insert((int)c.color);
+                 return cs.size() >= 16;
+             }},
+            {"all_breeds", "Kolektor Ras", "Punya 8 ras", 1000, [this]
+             {
+                 std::set<int> bs;
+                 for (auto &c : cats)
+                     bs.insert((int)c.breed);
+                 return bs.size() >= 8;
+             }},
+            {"first_eternal", "Abadi", "Set 1 kucing eternal", 200, [this]
+             {
+                 for (auto &c : cats)
+                     if (c.eternal)
+                         return true;
+                 return false;
+             }},
+            {"first_revive", "Penakluk Maut", "Hidupkan 1 kucing", 200, [this]
+             { return stats.revived >= 1; }},
+            {"first_rescue", "Penyelamat", "Rescue 1 kucing", 100, [this]
+             { return stats.rescued >= 1; }},
+            {"first_cured", "Tabib", "Sembuhkan 1 kucing", 100, [this]
+             { return stats.cured >= 1; }},
+            {"first_legacy", "Warisan", "Terima warisan", 150, [this]
+             { return stats.legacies >= 1; }},
+            {"first_friend", "Sahabat Kucing", "1 persahabatan", 100, [this]
+             { return stats.friendships >= 1; }},
+            {"survive_year", "Satu Tahun", "48 minggu", 500, [this]
+             { return totalWeeksElapsed >= 48; }},
+            {"rich", "Kaya Raya", "10000 koin", 500, [this]
+             { return money >= 10000; }},
+            // v4.0
+            {"first_kill", "Pembunuh", "1 kucing dibunuh", 100, [this]
+             { return stats.killedByUser >= 1; }},
+            {"ten_kill", "Maut", "10 kucing dibunuh", 500, [this]
+             { return stats.killedByUser >= 10; }},
+            {"first_euth", "Euthanasia", "1 euthanasia", 50, [this]
+             { return stats.euthanized >= 1; }},
+            {"first_neglect", "Neglect", "1 kucing neglect", 50, [this]
+             { return stats.neglect >= 1; }},
+            {"first_accident", "Kecelakaan", "1 kucing mati kecelakaan", 50, [this]
+             { return stats.accidents >= 1; }},
+            {"first_catkill", "Dibunuh Kucing", "1 kucing dibunuh kucing lain", 100, [this]
+             { return stats.killedByCat >= 1; }},
+            {"first_hug", "Pelukan Pertama", "Peluk 1 kucing", 50, [this]
+             {
+                 for (auto &c : cats)
+                     if (c.bondWithOwner >= 70)
+                         return true;
+                 return false;
+             }},
+            {"first_trauma", "Trauma", "1 kucing trauma", 100, [this]
+             {
+                 for (auto &c : cats)
+                     if (c.trauma >= 50)
+                         return true;
+                 return false;
+             }},
+        };
+        for (auto &a : list)
         {
-            int servedCount = 0;
-            for (auto &c : cats)
+            if (!achievements[a.id] && a.check())
             {
-                if (!c.isOwned())
-                    continue;
-                if (c.nursing || c.isKitten())
-                {
-                    if (c.feedAndDrink(foodStock, waterStock, eq.hasKittenFormula, true))
-                        servedCount++;
-                }
-            }
-            for (auto &c : cats)
-            {
-                if (!c.isOwned() || c.nursing || c.isKitten())
-                    continue;
-                if (c.feedAndDrink(foodStock, waterStock, eq.hasKittenFormula, true))
-                    servedCount++;
-            }
-            std::cout << "  -> Selesai memberi makan & minum " << servedCount
-                      << " kucing milikmu! (Sisa Makan: " << foodStock << ", Air: " << waterStock << ").\n";
-            printDialogue("Kamu", "Semua kucing milikmu sudah dapat makan dan air minum ya!");
-            for (const auto &c : cats)
-            {
-                if (c.isOwned())
-                {
-                    printDialogue(c.name, "Mrrp-meow! Terima kasih, aku kebagian!");
-                    break;
-                }
+                achievements[a.id] = true;
+                if (!cheatUnlimitedCoins)
+                    money += a.reward;
+                std::cout << "  🏆 " << a.name << " — " << a.desc << " (+" << a.reward << " " << tr("koin", "coins") << ")\n";
             }
         }
     }
 
-    void batheMenu()
+    // ========== v4.0 KILL CAT SYSTEM ==========
+    bool killCat(int catId, const std::string &cause, const std::string &statKey)
     {
-        std::cout << "\n--- Mandi & Grooming ---\n1. Satu Kucing (by ID)\n2. MANDIKAN SEMUA Kucing Milikmu\n0. Batal\n";
-        int opt = promptInt("Pilih: ");
-        if (opt == 1)
+        for (size_t i = 0; i < cats.size(); ++i)
         {
-            int id = promptInt("ID kucing: ");
-            Cat *c = findCatById(id);
-            if (requireOwned(c, "memandikan"))
-                c->batheAndGroom(eq, false);
-        }
-        else if (opt == 2)
-        {
-            int bathedCount = 0;
-            for (auto &c : cats)
+            if (cats[i].id == catId)
             {
-                if (!c.isOwned())
-                    continue;
-                if (c.batheAndGroom(eq, true))
-                    bathedCount++;
+                if (cats[i].eternal)
+                {
+                    std::cout << "  [ETERNAL] " << cats[i].name << " " << tr("tidak bisa mati", "cannot die") << "\n";
+                    return false;
+                }
+                FallenCatRecord rec;
+                rec.originalId = cats[i].id;
+                rec.name = cats[i].name;
+                rec.sex = cats[i].sex;
+                rec.origin = cats[i].origin;
+                rec.genotype = cats[i].genotype;
+                rec.color = cats[i].color;
+                rec.temperament = cats[i].temperament;
+                rec.ageWeeks = cats[i].ageWeeks;
+                rec.neutered = cats[i].neutered;
+                rec.vaccinated = cats[i].vaccinated;
+                rec.motherName = cats[i].motherName;
+                rec.fatherName = cats[i].fatherName;
+                rec.causeOfDeath = cause;
+                rec.diedOnDate = formatCalendarDate(totalWeeksElapsed);
+                rec.breed = cats[i].breed;
+                fallenCats.push_back(rec);
+                cats.erase(cats.begin() + (long)i);
+                stats.deaths++;
+                if (statKey == "euthanized")
+                    stats.euthanized++;
+                else if (statKey == "neglect")
+                    stats.neglect++;
+                else if (statKey == "accidents")
+                    stats.accidents++;
+                else if (statKey == "killedByUser")
+                    stats.killedByUser++;
+                else if (statKey == "killedByCat")
+                    stats.killedByCat++;
+                return true;
             }
-            std::cout << "  -> " << bathedCount << " kucing milikmu selesai dimandikan & dirapikan!\n";
-            printDialogue("Kamu", "Giliran mandi massal selesai, semua kucing milikmu tampak rapi.");
         }
+        return false;
     }
 
-    void toiletAllCats(bool autoCleanSand, bool showMassDialogue = true)
+    // ========== v4.0 ROLEPLAY INTERACTION ==========
+    void roleplayMenu()
     {
-        if (eq.litterBoxes <= 0)
+        int id = promptInt("ID: ");
+        Cat *c = findCatById(id);
+        if (!c)
+            return;
+        if (!requireOwned(c, "roleplay"))
+            return;
+        std::cout << "\n=== ROLEPLAY: " << c->name << " ===\n"
+                  << "Bond: " << c->bondWithOwner << "/100 · Trauma: " << c->trauma
+                  << "/100 · Trust: " << c->trust << "%\n"
+                  << "1. " << tr("Elus kepala", "Pet head") << " (Bond +5)\n"
+                  << "2. " << tr("Ajak bicara", "Talk") << " (Bond +3)\n"
+                  << "3. " << tr("Peluk", "Hug") << " (Bond +12, butuh trauma <60)\n"
+                  << "4. " << tr("Marahi", "Scold") << " (Bond -15)\n"
+                  << "5. " << tr("Pukul", "Hit") << " (Bond -40, Health -25)\n"
+                  << "0. " << tr("Batal", "Cancel") << "\n";
+        int opt = promptInt(tr("Pilih: ", "Choose: "));
+        if (opt == 1)
+            c->roleplayPet();
+        else if (opt == 2)
+            c->roleplayTalk();
+        else if (opt == 3)
+            c->roleplayHug();
+        else if (opt == 4)
+            c->roleplayScold();
+        else if (opt == 5)
+            c->roleplayHit();
+    }
+
+    void roleplayDuel(Cat *a, Cat *b)
+    {
+        if (a->isKitten() || b->isKitten() || a->isNeonatal() || b->isNeonatal())
         {
-            std::cout << "  [!] Tidak ada Litter Box!\n";
+            std::cout << "  [!] " << tr("Kitten tidak boleh duel", "Kittens cannot duel") << "\n";
             return;
         }
-        if (autoCleanSand && eq.litterCleanliness < 40 && (cheatUnlimitedCoins || money >= 20))
+        if (a->pregnant || b->pregnant || a->nursing || b->nursing)
         {
-            if (!cheatUnlimitedCoins)
-                money -= 20;
-            eq.litterCleanliness = 100;
-            std::cout << "  [i] Litter Box otomatis dibersihkan" << (cheatUnlimitedCoins ? " (cheat: gratis)." : " (-20 koin).") << "\n";
+            std::cout << "  [!] " << tr("Induk hamil/menyusui dilarang duel", "Pregnant/nursing cannot duel") << "\n";
+            return;
         }
-        int doneCount = 0;
-        for (auto &c : cats)
+        std::cout << "\n=== ROLEPLAY DUEL: " << a->name << " vs " << b->name << " ===\n";
+        std::cout << "[NARASI] " << a->name << " " << tr("mendesis. ", "hisses. ")
+                  << b->name << " " << tr("memutar telinga.", "flattens ears.") << "\n";
+        std::cout << "\n"
+                  << tr("Babak 1 - Pembukaan", "Round 1 - Opening") << ":\n"
+                  << "1. " << tr("Mendekat pelan", "Approach slowly") << "\n"
+                  << "2. " << tr("Langsung serang", "Attack!") << "\n"
+                  << "3. " << tr("Bertahan", "Defend") << "\n"
+                  << "4. " << tr("Tawarkan damai", "Offer peace") << "\n";
+        int t1 = promptInt(tr("Pilih: ", "Choose: "));
+        if (t1 == 4)
         {
-            if (!c.isOwned())
-                continue;
-            if (eq.litterCleanliness < 25 && autoCleanSand && (cheatUnlimitedCoins || money >= 20))
+            if ((int)(rng() % 100) < 40)
+            {
+                std::cout << "  " << tr("Damai! Mereka jadi teman.", "Peace! They become friends.") << "\n";
+                if (std::find(a->friends.begin(), a->friends.end(), b->id) == a->friends.end())
+                    a->friends.push_back(b->id);
+                if (std::find(b->friends.begin(), b->friends.end(), a->id) == b->friends.end())
+                    b->friends.push_back(a->id);
+                stats.friendships++;
+                return;
+            }
+            std::cout << "  " << tr("Masih marah, lanjut!", "Still angry, continue!") << "\n";
+        }
+        std::cout << "\n"
+                  << tr("Babak 2 - Pertukaran", "Round 2 - Exchange") << ":\n"
+                  << "1. " << tr("Serangan balik", "Counterattack") << "\n"
+                  << "2. " << tr("Hindari & serang samping", "Dodge & flank") << "\n"
+                  << "3. " << tr("Kunci posisi", "Lock position") << "\n"
+                  << "4. " << tr("Menyerah", "Surrender") << "\n";
+        int t2 = promptInt(tr("Pilih: ", "Choose: "));
+        if (t2 == 4)
+        {
+            a->health = std::max(5, a->health - 10);
+            std::cout << "  -> " << tr("Duel selesai.", "Duel ends.") << "\n";
+            return;
+        }
+        std::cout << "\n"
+                  << tr("Babak 3 - Penentuan", "Round 3 - Final") << ":\n"
+                  << "1. " << tr("Serangan terakhir (FATAL!)", "Final attack (FATAL!)") << "\n"
+                  << "2. " << tr("Tawarkan damai", "Offer peace") << "\n"
+                  << "3. " << tr("Tunggu sampai menyerah", "Wait until surrender") << "\n";
+        int t3 = promptInt(tr("Pilih: ", "Choose: "));
+        auto power = [](const Cat &c)
+        {
+            int p = 30 + c.huntingSkill / 2;
+            if (c.temperament.primary == Temperament::Hunter)
+                p += 25;
+            if (c.temperament.secondary == Temperament::Hunter)
+                p += 12;
+            if (c.origin == Origin::Feral)
+                p += 15;
+            p += c.health / 4 - c.stress / 5;
+            return std::clamp(p, 5, 150);
+        };
+        int pa = power(*a), pb = power(*b);
+        bool aWins = (int)(rng() % (pa + pb)) < pa;
+        Cat *win = aWins ? a : b;
+        Cat *lose = aWins ? b : a;
+        if (t3 == 1)
+        {
+            std::cout << "[NARASI] " << win->name << " " << tr("menerjang! Cakar ke leher ", "lunges! Claw to neck of ")
+                      << lose->name << "!\n";
+            if (!lose->eternal)
+            {
+                killCat(lose->id, std::string(tr("duel fatal melawan ", "fatal duel vs ")) + win->name, "killedByCat");
+                std::cout << "  💀 " << lose->name << " " << tr("MATI!", "DEAD!") << "\n";
+            }
+            win->statDuelWins++;
+            win->stress = std::min(100, win->stress + 30);
+            win->trauma = std::min(100, win->trauma + 25);
+        }
+        else if (t3 == 2)
+        {
+            std::cout << "  -> " << tr("Damai! Mereka jadi teman.", "Peace! They become friends.") << "\n";
+            if (std::find(win->friends.begin(), win->friends.end(), lose->id) == win->friends.end())
+                win->friends.push_back(lose->id);
+            stats.friendships++;
+        }
+        else
+        {
+            lose->health = std::max(5, lose->health - 15);
+            win->statDuelWins++;
+            std::cout << "  -> " << win->name << " " << tr("menang!", "wins!") << "\n";
+        }
+    }
+
+    // ========== v4.0 ROLEPLAY ORANG TUA ==========
+    void motherRoleplayMenu()
+    {
+        int id = promptInt(tr("ID induk: ", "Mother ID: "));
+        Cat *mom = findCatById(id);
+        if (!mom)
+            return;
+        std::vector<Cat *> kids;
+        for (auto &c : cats)
+            if (c.motherId == mom->id)
+                kids.push_back(&c);
+        if (kids.empty())
+        {
+            std::cout << "  [!] " << tr("Tidak ada anak terdaftar", "No registered children") << "\n";
+            return;
+        }
+        std::cout << "\n=== ROLEPLAY INDUK: " << mom->name << " ===\n"
+                  << tr("Anak", "Children") << ": ";
+        for (auto *k : kids)
+            std::cout << k->name << " ";
+        std::cout << "\n"
+                  << "1. " << tr("Susui anak-anak", "Nurse children") << " (hunger +40)\n"
+                  << "2. " << tr("Jilat & bersihkan", "Groom them") << " (clean +30)\n"
+                  << "3. " << tr("Jaga dari bahaya", "Guard") << " (trauma -20)\n"
+                  << "4. " << tr("Ajari berburu", "Teach to hunt") << " (hunt +10)\n"
+                  << "0. " << tr("Batal", "Cancel") << "\n";
+        int opt = promptInt(tr("Pilih: ", "Choose: "));
+        if (opt == 1)
+        {
+            for (auto *k : kids)
+            {
+                k->hunger = std::min(100, k->hunger + 40);
+                k->health = std::min(100, k->health + 5);
+            }
+            mom->hunger = std::max(0, mom->hunger - 15);
+            mom->stress = std::min(100, mom->stress + 5);
+            std::cout << "  [" << mom->name << "] \"Mrrrr... minum yang banyak, sayangku.\"\n";
+            for (auto *k : kids)
+                std::cout << "  [" << k->name << "] \"Mew-mew~ susu Ibu hangat!\"\n";
+            std::cout << "  -> " << tr("Semua anak kenyang.", "All kittens fed.") << "\n";
+        }
+        else if (opt == 2)
+        {
+            for (auto *k : kids)
+            {
+                k->cleanliness = std::min(100, k->cleanliness + 30);
+                k->bondWithOwner = std::min(100, k->bondWithOwner + 5);
+            }
+            std::cout << "  [" << mom->name << "] \"Mrrr... jangan bergerak, biar Ibu jilat.\"\n";
+            std::cout << "  -> " << tr("Bulu anak bersih.", "Kittens cleaned.") << "\n";
+        }
+        else if (opt == 3)
+        {
+            for (auto *k : kids)
+            {
+                k->trauma = std::max(0, k->trauma - 20);
+                k->stress = std::max(0, k->stress - 10);
+            }
+            mom->stress = std::min(100, mom->stress + 15);
+            std::cout << "  [" << mom->name << "] \"Grrr... siapa yang berani mendekat!\"\n";
+            std::cout << "  -> " << tr("Melindungi anak.", "Protecting kittens.") << "\n";
+        }
+        else if (opt == 4)
+        {
+            for (auto *k : kids)
+                if (!k->isNeonatal())
+                    k->huntingSkill = std::min(100, k->huntingSkill + 10);
+            std::cout << "  [" << mom->name << "] \"Lihat, begini cara mengendap... lalu menyergap!\"\n";
+            std::cout << "  -> " << tr("Mengajari anak berburu.", "Teaching hunt.") << "\n";
+        }
+    }
+
+    void fatherRoleplayMenu()
+    {
+        int id = promptInt(tr("ID ayah: ", "Father ID: "));
+        Cat *dad = findCatById(id);
+        if (!dad)
+            return;
+        std::vector<Cat *> kids;
+        for (auto &c : cats)
+            if (c.fatherId == dad->id)
+                kids.push_back(&c);
+        if (kids.empty())
+        {
+            std::cout << "  [!] " << tr("Tidak ada anak terdaftar", "No registered children") << "\n";
+            return;
+        }
+        std::cout << "\n=== ROLEPLAY AYAH: " << dad->name << " ===\n"
+                  << tr("Anak", "Children") << ": ";
+        for (auto *k : kids)
+            std::cout << k->name << " ";
+        std::cout << "\n"
+                  << "1. " << tr("Jaga sarang", "Guard nest") << "\n"
+                  << "2. " << tr("Ajak anak bermain", "Play with kids") << "\n"
+                  << "3. " << tr("Berburu untuk keluarga", "Hunt for family") << "\n"
+                  << "4. " << tr("Bangun ikatan", "Bond") << "\n"
+                  << "0. " << tr("Batal", "Cancel") << "\n";
+        int opt = promptInt(tr("Pilih: ", "Choose: "));
+        if (opt == 1)
+        {
+            for (auto *k : kids)
+                k->stress = std::max(0, k->stress - 5);
+            std::cout << "  [" << dad->name << "] \"Aku di sini. Tidak ada yang menyakiti kalian.\"\n";
+        }
+        else if (opt == 2)
+        {
+            for (auto *k : kids)
+                if (!k->isNeonatal())
+                    k->bondWithOwner = std::min(100, k->bondWithOwner + 8);
+            std::cout << "  [" << dad->name << "] \"Ayo, kejar aku!\"\n";
+            for (auto *k : kids)
+                std::cout << "  [" << k->name << "] \"Mew-mew! Aku ikut!\"\n";
+        }
+        else if (opt == 3)
+        {
+            if (dad->energy < 30)
+            {
+                std::cout << "  [!] " << tr("Kelelahan", "Too tired") << "\n";
+                return;
+            }
+            dad->energy -= 25;
+            if ((int)(rng() % 100) < 70)
+            {
+                foodStock += 2;
+                std::cout << "  [" << dad->name << "] \"Mrr-nyam! Aku bawa mangsa!\"\n";
+                std::cout << "  -> +2 " << tr("makanan", "food") << "\n";
+            }
+            else
+            {
+                std::cout << "  [" << dad->name << "] \"Hiss... mangsanya lolos...\"\n";
+            }
+        }
+        else if (opt == 4)
+        {
+            for (auto *k : kids)
+            {
+                k->trauma = std::max(0, k->trauma - 15);
+                k->bondWithOwner = std::min(100, k->bondWithOwner + 10);
+            }
+            std::cout << "  [" << dad->name << "] \"Aku ayahmu. Aku akan selalu ada.\"\n";
+            for (auto *k : kids)
+                std::cout << "  [" << k->name << "] \"Mew... ayah...\"\n";
+        }
+    }
+
+    // ========== v4.0 ROLEPLAY KITTEN ==========
+    void kittenRoleplayMenu()
+    {
+        int id = promptInt("ID: ");
+        Cat *k = findCatById(id);
+        if (!k)
+            return;
+        if (!k->isKitten())
+        {
+            std::cout << "  [!] " << tr("Bukan kitten", "Not a kitten") << "\n";
+            return;
+        }
+        std::cout << "\n=== ROLEPLAY KITTEN: " << k->name << " (" << k->ageWeeks << " " << tr("mgg", "wks") << ") ===\n";
+        if (k->isNeonatal())
+        {
+            std::cout << "1. " << tr("Gendong & hangatkan", "Cuddle") << "\n"
+                      << "2. " << tr("Susui botol", "Bottle feed") << "\n"
+                      << "3. " << tr("Stimulasi buang air", "Stimulate toilet") << "\n"
+                      << "4. " << tr("Cek mata", "Check eyes") << "\n"
+                      << "0. " << tr("Batal", "Cancel") << "\n";
+            int opt = promptInt(tr("Pilih: ", "Choose: "));
+            if (opt == 1)
+            {
+                k->bondWithOwner = std::min(100, k->bondWithOwner + 15);
+                k->stress = std::max(0, k->stress - 20);
+                k->health = std::min(100, k->health + 5);
+                std::cout << "  [Kamu] \"Sini, " << k->name << "... hangat ya?\"\n";
+                std::cout << "  [" << k->name << "] \"Mew... mew...\"\n";
+            }
+            else if (opt == 2)
+            {
+                if (!eq.hasKittenFormula)
+                {
+                    std::cout << "  [!] " << tr("Tidak ada formula", "No formula") << "\n";
+                    k->hunger = std::max(0, k->hunger - 10);
+                    return;
+                }
+                k->hunger = std::min(100, k->hunger + 40);
+                k->thirst = std::min(100, k->thirst + 30);
+                k->health = std::min(100, k->health + 5);
+                std::cout << "  [" << k->name << "] \"Mew-mew~ enak...\"\n";
+            }
+            else if (opt == 3)
+            {
+                k->bladderNeed = 0;
+                k->bondWithOwner = std::min(100, k->bondWithOwner + 5);
+                std::cout << "  -> " << tr("Stimulasi berhasil", "Stimulate success") << "\n";
+            }
+            else if (opt == 4)
+            {
+                if (k->ageWeeks >= 2)
+                    std::cout << "  -> " << tr("Mata terbuka", "Eyes open") << "\n";
+                else
+                    std::cout << "  -> " << tr("Mata tertutup normal", "Eyes closed normal") << "\n";
+            }
+        }
+        else
+        {
+            std::cout << "1. " << tr("Ajak bermain", "Play") << "\n"
+                      << "2. " << tr("Ajari litter box", "Teach litter") << "\n"
+                      << "3. " << tr("Biarkan menjelajah", "Explore") << "\n"
+                      << "4. " << tr("Tegur jika menggaruk", "Scold scratching") << "\n"
+                      << "0. " << tr("Batal", "Cancel") << "\n";
+            int opt = promptInt(tr("Pilih: ", "Choose: "));
+            if (opt == 1)
+            {
+                k->huntingSkill = std::min(100, k->huntingSkill + 5);
+                k->litterSkill = std::min(100, k->litterSkill + 5);
+                k->energy = std::max(0, k->energy - 10);
+                k->bondWithOwner = std::min(100, k->bondWithOwner + 10);
+                std::cout << "  [" << k->name << "] \"Mew! Aku bisa! Aku bisa!\"\n";
+            }
+            else if (opt == 2)
+            {
+                k->litterSkill = std::min(100, k->litterSkill + 15);
+                k->cleanliness = std::min(100, k->cleanliness + 10);
+                std::cout << "  [" << k->name << "] \"Mew... aku mengerti!\"\n";
+            }
+            else if (opt == 3)
+            {
+                k->energy = std::max(0, k->energy - 15);
+                k->huntingSkill = std::min(100, k->huntingSkill + 8);
+                k->litterSkill = std::min(100, k->litterSkill + 5);
+                std::cout << "  [" << k->name << "] \"Mew-mew~ banyak tempat baru!\"\n";
+            }
+            else if (opt == 4)
+            {
+                k->bondWithOwner = std::max(0, k->bondWithOwner - 10);
+                k->trauma = std::min(100, k->trauma + 10);
+                std::cout << "  [Kamu] \"Jangan garuk sofa, " << k->name << "!\"\n";
+                std::cout << "  [" << k->name << "] \"Mew... maaf...\"\n";
+            }
+        }
+    }
+
+    // ========== v4.0 KILL MENU ==========
+    void killCatMenu()
+    {
+        std::cout << "\n=== 💀 KILL CAT ===\n"
+                  << "⚠️ " << tr("Simulasi fiksi.", "Fiction simulation.") << "\n";
+        int id = promptInt(tr("ID kucing: ", "Cat ID: "));
+        Cat *c = findCatById(id);
+        if (!c)
+            return;
+        if (!requireOwned(c, "kill"))
+            return;
+        if (c->eternal)
+        {
+            std::cout << "  [ETERNAL] " << c->name << " " << tr("tidak bisa mati", "cannot die") << "\n";
+            return;
+        }
+        std::cout << tr("Target", "Target") << ": " << c->name << " (" << c->ageWeeks << " " << tr("mgg", "wks") << ")\n"
+                  << "1. " << tr("Euthanasia (suntik mati)", "Euthanasia") << "\n"
+                  << "2. " << tr("Neglect (biarkan kelaparan)", "Neglect") << "\n"
+                  << "3. " << tr("Beri susu sapi (keracunan)", "Cow milk (poisoning)") << "\n";
+        if (c->isKitten())
+        {
+            std::cout << "4. " << tr("Susu terlentang (tersedak)", "Supine milk (choking)") << "\n"
+                      << "5. " << tr("Makan litter clump (sumbatan)", "Eat litter clump") << "\n";
+        }
+        std::cout << "6. " << tr("Biarkan sakit", "Let sick") << "\n"
+                  << "7. " << tr("Duel fatal (dengan kucing lain)", "Fatal duel") << "\n"
+                  << "8. " << tr("Jatuh dari ketinggian", "Fall from height") << "\n"
+                  << "0. " << tr("Batal", "Cancel") << "\n";
+        int opt = promptInt(tr("Pilih: ", "Choose: "));
+        std::string cause, statKey;
+        switch (opt)
+        {
+        case 1:
+            cause = "euthanasia";
+            statKey = "euthanized";
+            break;
+        case 2:
+            cause = "neglect (kelaparan)";
+            statKey = "neglect";
+            break;
+        case 3:
+            cause = "keracunan susu sapi";
+            statKey = "accidents";
+            break;
+        case 4:
+            cause = "tersedak susu (terlentang)";
+            statKey = "accidents";
+            break;
+        case 5:
+            cause = "sumbatan litter box";
+            statKey = "accidents";
+            break;
+        case 6:
+        {
+            if (c->hasDisease())
+            {
+                c->health = 0;
+                cause = std::string("penyakit ") + diseaseToStr(c->disease);
+                statKey = "accidents";
+            }
+            else
+            {
+                std::vector<Disease> possible = {Disease::Flu, Disease::Parasite, Disease::FIP, Disease::Panleukopenia};
+                c->disease = possible[rng() % possible.size()];
+                c->diseaseWeeks = 0;
+                c->health = std::max(5, c->health - 20);
+                std::cout << "  -> " << c->name << " " << tr("sakit", "sick") << ": " << diseaseToStr(c->disease) << "\n";
+                return;
+            }
+            break;
+        }
+        case 7:
+        {
+            std::vector<Cat *> opps;
+            for (auto &x : cats)
+                if (x.id != c->id && !x.isKitten() && !x.pregnant && !x.nursing)
+                    opps.push_back(&x);
+            if (opps.empty())
+            {
+                std::cout << "  [!] " << tr("Tidak ada lawan", "No opponent") << "\n";
+                return;
+            }
+            Cat *opp = opps[rng() % opps.size()];
+            std::cout << "  [" << opp->name << "] \"Grrr...\"\n";
+            if ((int)(rng() % 100) < 70 || c->isKitten())
+            {
+                cause = std::string("duel melawan ") + opp->name;
+                statKey = "killedByCat";
+            }
+            else
+            {
+                c->health = std::max(5, c->health - 30);
+                opp->health = std::max(5, opp->health - 20);
+                std::cout << "  -> " << c->name << " " << tr("bertahan", "survived") << "\n";
+                return;
+            }
+            break;
+        }
+        case 8:
+            cause = "jatuh dari ketinggian";
+            statKey = "accidents";
+            break;
+        default:
+            return;
+        }
+        std::cout << "  [Kamu] (" << tr("Membunuh ", "Killing ") << c->name << "...)\n";
+        std::cout << "  [" << c->name << "] \"Mew... mew...\"\n";
+        killCat(c->id, cause, statKey);
+        std::cout << "  💀 " << c->name << " " << tr("mati:", "died:") << " " << cause << "\n";
+    }
+
+    // ========== EXISTING MENUS ==========
+    void feedAndDrinkMenu()
+    {
+        std::cout << "\n1. " << tr("Satu", "One") << "\n2. " << tr("SEMUA", "ALL") << "\n0. " << tr("Batal", "Cancel") << "\n";
+        int opt = promptInt(tr("Pilih: ", "Choose: "));
+        if (opt == 1)
+        {
+            int id = promptInt("ID: ");
+            Cat *c = findCatById(id);
+            if (requireOwned(c, "feed"))
+                c->feedAndDrink(foodStock, waterStock, eq.hasKittenFormula);
+        }
+        else if (opt == 2)
+        {
+            int cnt = 0;
+            for (auto &c : cats)
+                if (c.isOwned() && c.feedAndDrink(foodStock, waterStock, eq.hasKittenFormula, true))
+                    cnt++;
+            std::cout << "  -> " << cnt << " " << tr("diproses", "processed") << "\n";
+        }
+    }
+    void batheMenu()
+    {
+        std::cout << "\n1. " << tr("Satu", "One") << "\n2. " << tr("SEMUA", "ALL") << "\n0. Batal\n";
+        int opt = promptInt(tr("Pilih: ", "Choose: "));
+        if (opt == 1)
+        {
+            int id = promptInt("ID: ");
+            Cat *c = findCatById(id);
+            if (requireOwned(c, "bath"))
+                c->batheAndGroom(eq);
+        }
+        else if (opt == 2)
+        {
+            int cnt = 0;
+            for (auto &c : cats)
+                if (c.isOwned() && c.batheAndGroom(eq, true))
+                    cnt++;
+            std::cout << "  -> " << cnt << "\n";
+        }
+    }
+    void toiletMenu()
+    {
+        std::cout << "\n1. Satu 2. SEMUA 0. Batal\n";
+        int opt = promptInt("");
+        if (opt == 1)
+        {
+            int id = promptInt("ID: ");
+            Cat *c = findCatById(id);
+            if (requireOwned(c, "toilet"))
+                c->useOrStimulateToilet(eq);
+        }
+        else if (opt == 2)
+        {
+            if (eq.litterCleanliness < 40 && (cheatUnlimitedCoins || money >= 20))
             {
                 if (!cheatUnlimitedCoins)
                     money -= 20;
                 eq.litterCleanliness = 100;
             }
-            if (c.useOrStimulateToilet(eq, true))
-                doneCount++;
-        }
-        std::cout << "  -> " << doneCount << " kucing milikmu selesai buang air (Bersih Pasir: "
-                  << eq.litterCleanliness << "%).\n";
-        if (showMassDialogue && doneCount > 0)
-        {
-            printDialogue("Kamu", "Litter box sudah siap dan bersih, silakan buang air dengan nyaman.");
-            for (const auto &c : cats)
-            {
-                if (c.isOwned())
-                {
-                    printDialogue(c.name, "Mrrp! Rapi dan bersih di litter box.");
-                    break;
-                }
-            }
+            int cnt = 0;
+            for (auto &c : cats)
+                if (c.isOwned() && c.useOrStimulateToilet(eq, true))
+                    cnt++;
+            std::cout << "  -> " << cnt << "\n";
         }
     }
-
-    void toiletMenu()
+    void playMenu()
     {
-        std::cout << "\n--- Buang Air / Litter Box ---\n1. Satu Kucing (by ID)\n2. SEMUA Kucing Milikmu\n0. Batal\n";
-        int opt = promptInt("Pilih: ");
+        std::cout << "\n1. Satu 2. SEMUA 0. Batal\n";
+        int opt = promptInt("");
         if (opt == 1)
         {
-            int id = promptInt("ID kucing: ");
+            int id = promptInt("ID: ");
             Cat *c = findCatById(id);
-            if (requireOwned(c, "membantu buang air"))
-                c->useOrStimulateToilet(eq, false);
+            if (requireOwned(c, "play"))
+                c->interactPlay(eq);
         }
         else if (opt == 2)
         {
-            toiletAllCats(true, true);
-        }
-    }
-
-    void playAndToiletMenu()
-    {
-        std::cout << "\n--- Main & Buang Air ---\n1. Main Satu (by ID)\n2. Main SEMUA Kucing Milikmu\n3. MAIN + BUANG AIR SEMUA Kucing Milikmu\n0. Batal\n";
-        int opt = promptInt("Pilih: ");
-        if (opt == 1)
-        {
-            int id = promptInt("ID kucing: ");
-            Cat *c = findCatById(id);
-            if (requireOwned(c, "mengajak main"))
-                c->interactPlay(eq, false);
-        }
-        else if (opt == 2 || opt == 3)
-        {
-            int playedCount = 0;
+            int cnt = 0;
             for (auto &c : cats)
-            {
-                if (!c.isOwned())
-                    continue;
-                if (c.interactPlay(eq, true))
-                    playedCount++;
-            }
-            std::cout << "  -> " << playedCount << " kucing milikmu selesai bermain & bersosialisasi!\n";
-            printDialogue("Kamu", "Ayo main bersama semuanya!");
-            std::vector<const Cat *> owned;
-            for (const auto &c : cats)
-                if (c.isOwned())
-                    owned.push_back(&c);
-            if (owned.size() >= 2)
-            {
-                printDialogue(owned[0]->name, "Mrr-lompat! Ayo kejar mainannya, " + owned[1]->name + "!");
-                printDialogue(owned[1]->name, "Meow~ aku ikut mengejar!");
-            }
-            else if (owned.size() == 1)
-            {
-                printDialogue(owned[0]->name, "Mrr-purr! Seru sekali main hari ini!");
-            }
-            if (opt == 3)
-                toiletAllCats(true, true);
+                if (c.isOwned() && c.interactPlay(eq, true))
+                    cnt++;
+            std::cout << "  -> " << cnt << "\n";
         }
     }
-
     void vetMenu()
     {
-        std::cout << "\n--- Dokter Hewan ---\n1. Periksa / Vaksin / Steril Satu (by ID)\n2. CHECK-UP + BUANG AIR SEMUA Kucing Milikmu\n0. Batal\n";
-        int opt = promptInt("Pilih: ");
+        std::cout << "\n1. Check-up/Vaksin/Steril 2. Sembuhkan 3. Check-up ALL 0. Batal\n";
+        int opt = promptInt("");
         if (opt == 1)
         {
-            int id = promptInt("ID kucing: ");
+            int id = promptInt("ID: ");
             Cat *c = findCatById(id);
-            if (requireOwned(c, "memeriksa ke dokter"))
-                c->vetCheckupAndVaccine(money, eq);
+            if (!requireOwned(c, "vet"))
+                return;
+            std::cout << "1. Check-up (50) 2. Vaksin (90) 3. Steril (" << (c->sex == Sex::Female ? 140 : 100) << ")\n";
+            int sub = promptInt("");
+            if (sub == 1)
+                c->vetQuickCheckup(money, eq);
+            else if (sub == 2)
+            {
+                c->vaccinate(money);
+                stats.vaccinated++;
+            }
+            else if (sub == 3)
+                c->sterilize(money);
         }
         else if (opt == 2)
         {
-            int checkedCount = 0;
-            for (auto &c : cats)
+            int id = promptInt("ID: ");
+            Cat *c = findCatById(id);
+            if (!requireOwned(c, "cure"))
+                return;
+            if (!c->hasDisease())
             {
-                if (!c.isOwned())
-                    continue;
-                if (c.vetQuickCheckup(money, eq, true))
-                    checkedCount++;
+                std::cout << "  [i] " << tr("Tidak sakit", "Not sick") << "\n";
+                return;
             }
-            std::cout << "  -> Check-up massal selesai (" << checkedCount
-                      << " kucing milikmu ditangani, sisa obat: " << eq.medicineStock
-                      << ", koin: " << money << ").\n";
-            printDialogue("Kamu", "Sudah diperiksa dokter dan dibantu buang air semuanya.");
-            toiletAllCats(true, false);
+            int cost = diseaseCureCost(c->disease);
+            std::cout << "  " << diseaseToStr(c->disease) << ", cost: " << cost << "\n";
+            if (!cheatUnlimitedCoins && money < cost)
+                return;
+            if (!cheatUnlimitedCoins)
+                money -= cost;
+            c->disease = Disease::None;
+            c->diseaseWeeks = 0;
+            c->health = std::min(100, c->health + 20);
+            stats.cured++;
+            std::cout << "  -> " << c->name << " " << tr("disembuhkan!", "cured!") << "\n";
+        }
+        else if (opt == 3)
+        {
+            int cnt = 0;
+            for (auto &c : cats)
+                if (c.isOwned() && c.vetQuickCheckup(money, eq, true))
+                    cnt++;
+            std::cout << "  -> " << cnt << "\n";
         }
     }
 
     void interactiveBreedCats()
     {
-        std::cout << "\n--- Kawinkan Kucing (Mode Interaktif) ---\n";
-        int idA = promptInt("ID kucing 1: ");
-        int idB = promptInt("ID kucing 2: ");
-
+        int idA = promptInt("ID 1: ");
+        int idB = promptInt("ID 2: ");
         Cat *a = findCatById(idA);
         Cat *b = findCatById(idB);
         if (!a || !b || a->id == b->id)
-        {
-            std::cout << "  [!] Pilihan ID tidak valid.\n";
             return;
-        }
         Cat *female = (a->sex == Sex::Female) ? a : ((b->sex == Sex::Female) ? b : nullptr);
         Cat *male = (a->sex == Sex::Male) ? a : ((b->sex == Sex::Male) ? b : nullptr);
         if (!female || !male)
         {
-            std::cout << "  [!] Harus memilih 1 Jantan dan 1 Betina.\n";
+            std::cout << "  [!] " << tr("Butuh 1J + 1B", "Need 1M + 1F") << "\n";
             return;
         }
         if (!female->canBreed() || !male->canBreed())
         {
-            std::cout << "  [!] Syarat usia/kesehatan belum terpenuhi (usia 26-468 mgg, sehat >=65%, tidak steril/hamil/menyusui).\n";
+            std::cout << "  [!] " << tr("Syarat tidak terpenuhi", "Reqs not met") << "\n";
             return;
         }
         if (!female->inHeat)
         {
-            std::cout << "  [!] " << female->name << " belum dalam status [Birahi]. Majukan minggu, tunggu siklus, atau pakai Menu 20 (Boost Birahi).\n";
-            printDialogue(female->name, "Mrr... aku belum masuk masa birahi saat ini.");
+            std::cout << "  [!] " << female->name << " " << tr("belum birahi", "not in heat") << "\n";
             return;
         }
-
-        std::cout << "\nPasangan: " << male->name << " (Jantan) x " << female->name << " (Betina - Birahi)\n"
-                  << "1. Mainkan " << male->name << " (Jantan)\n"
-                  << "2. Mainkan " << female->name << " (Betina)\n";
-        int role = promptInt("Pilih (1/2): ");
-
         int chemistry = 55;
+        std::cout << "1. " << tr("Mainkan jantan", "Play male") << "\n2. " << tr("Mainkan betina", "Play female") << "\n";
+        int role = promptInt(tr("Pilih: ", "Choose: "));
         if (role == 1)
         {
-            printDialogue("Kamu", "Ayo " + male->name + ", dekati " + female->name + " dengan sabar.");
-            printDialogue(male->name, "Mrrp~ aku mendekat pelan sambil mendengkur.");
-            printDialogue(female->name, "Meow-mrr... kamu lembut sekali, " + male->name + ".");
-
-            std::cout << "\n[Roleplay: " << male->name << " - Jantan]\n"
-                      << "Langkah 1 - Pendekatan awal:\n"
-                      << "  1. Mendekat pelan sambil mendengkur lembut\n"
-                      << "  2. Langsung mengejar agresif\n"
-                      << "  3. Menggosokkan pipi & memberi sinyal lembut\n";
-            int s1 = promptInt("Pilih: ");
+            std::cout << "1. Lembut 2. Agresif 3. Gosok pipi\n";
+            int s1 = promptInt("");
             if (s1 == 1 || s1 == 3)
-            {
                 chemistry += 18;
-                female->stress = std::max(0, female->stress - 6);
-                printDialogue(female->name, "Purr~ aku merasa nyaman di dekatmu.");
-            }
             else
-            {
                 chemistry -= 10;
-                female->stress = std::min(100, female->stress + 8);
-                printDialogue(female->name, "Hiss-meow! Pelan-pelan dong, " + male->name + "!");
-            }
-
-            std::cout << "\nLangkah 2 - Saat " << female->name << " menunjukkan postur siap kawin:\n"
-                      << "  1. Menjaga posisi lembut & ritme alami\n"
-                      << "  2. Terburu-buru tanpa menunggu respons\n";
-            int s2 = promptInt("Pilih: ");
+            std::cout << "1. Lembut 2. Terburu-buru\n";
+            int s2 = promptInt("");
             if (s2 == 1)
-            {
                 chemistry += 20;
-                male->trust = std::min(male->maxTrustCap(), male->trust + 4);
-                printDialogue(male->name, "Mrr-purr... kita jaga ritmenya bersama.");
-            }
             else
-            {
                 chemistry -= 8;
-                printDialogue(female->name, "Mew... agak terburu-buru nih.");
-            }
         }
         else
         {
-            printDialogue("Kamu", "Kita ikuti perasaan " + female->name + " ya.");
-            printDialogue(female->name, "Meoww-mrrp~ aku sedang hangat masa birahi, " + male->name + ".");
-            printDialogue(male->name, "Mrrp~ aku ada di dekatmu, " + female->name + ".");
-
-            std::cout << "\n[Roleplay: " << female->name << " - Betina]\n"
-                      << "Langkah 1 - " << male->name << " mendekat saat masa birahi:\n"
-                      << "  1. Memanggil lembut (calling) & berguling\n"
-                      << "  2. Menjaga jarak & mengamati dulu\n"
-                      << "  3. Memberi sinyal lordosis & mengizinkan mendekat\n";
-            int s1 = promptInt("Pilih: ");
+            std::cout << "1. Calling 2. Amati 3. Lordosis\n";
+            int s1 = promptInt("");
             if (s1 == 1 || s1 == 3)
-            {
                 chemistry += 20;
-                female->stress = std::max(0, female->stress - 8);
-                printDialogue(male->name, "Mrrp-purr! Aku mengerti sinyalnya, " + female->name + ".");
-            }
             else
-            {
                 chemistry += 5;
-                printDialogue(male->name, "Mrr... aku tunggu sampai kamu siap.");
-            }
-
-            std::cout << "\nLangkah 2 - Momen inti perkawinan:\n"
-                      << "  1. Tetap tenang & menerima pasangan\n"
-                      << "  2. Gelisah dan bergerak menghindar\n";
-            int s2 = promptInt("Pilih: ");
+            std::cout << "1. Tenang 2. Gelisah\n";
+            int s2 = promptInt("");
             if (s2 == 1)
-            {
                 chemistry += 18;
-                female->trust = std::min(female->maxTrustCap(), female->trust + 5);
-                printDialogue(female->name, "Purrrrr~ momen ini terasa pas.");
-            }
             else
-            {
                 chemistry -= 12;
-                printDialogue(male->name, "Mew? Kamu gelisah ya, " + female->name + "?");
-            }
         }
-
-        int finalChance = std::clamp(chemistry, 35, 96);
+        int fc = std::clamp(chemistry, 35, 96);
         std::uniform_int_distribution<int> roll(1, 100);
-        if (roll(rng) <= finalChance)
+        if (roll(rng) <= fc)
         {
             female->pregnant = true;
             female->gestationWeeks = 0;
             female->inHeat = false;
             female->mateId = male->id;
             female->mateName = male->name;
-            male->energy = std::max(0, male->energy - 10);
-            female->energy = std::max(0, female->energy - 10);
-            std::cout << "\n  [♥] Berhasil! " << female->name << " kini HAMIL (~9 minggu) dari "
-                      << male->name << " (Kecocokan: " << finalChance << "%).\n";
-            printDialogue("Kamu", "Selamat ya " + female->name + " dan " + male->name + ", kita rawat sampai lahir!");
-            printDialogue(female->name, "Mrr-purr... aku akan menjaga kehamilan ini baik-baik.");
-            printDialogue(male->name, "Mrrp! Aku siap membantu menjaga kalian!");
+            std::cout << "  [♥] " << female->name << " " << tr("HAMIL", "PREGNANT") << " (" << fc << "%)\n";
         }
         else
         {
-            std::cout << "\n  [!] Belum terjadi pembuahan minggu ini (Kecocokan: " << finalChance << "%). Coba lagi!\n";
-            printDialogue(female->name, "Mew... belum terjadi kali ini, kita coba lagi nanti.");
-            printDialogue(male->name, "Mrrp, tidak apa-apa " + female->name + ".");
+            std::cout << "  [!] " << tr("Gagal", "Failed") << " (" << fc << "%)\n";
         }
     }
 
@@ -2022,79 +2715,34 @@ private:
     {
         std::uniform_int_distribution<int> litterDist(2, 4);
         std::uniform_int_distribution<int> sexDist(0, 1);
-
         for (const auto &ev : birthQueue)
         {
-            if (autoName)
+            int count = litterDist(rng);
+            stats.births += count;
+            std::cout << "  [+] " << ev.motherName << " " << tr("melahirkan", "gave birth to") << " " << count << " " << tr("anak", "kittens") << "\n";
+            for (int i = 0; i < count; ++i)
             {
-                int count = litterDist(rng);
-                std::cout << "  [+] " << ev.motherName << " melahirkan " << count << " anak (auto-name).\n";
-                for (int i = 0; i < count; ++i)
+                Sex cSex = (sexDist(rng) == 0) ? Sex::Male : Sex::Female;
+                CoatGenotype cGeno = inheritCoatGenotype(cSex, ev.sireGeno, ev.damGeno, rng);
+                TemperamentProfile cTemp = inheritTemperament(ev.sireTemp, ev.damTemp, ev.damWasStressed, rng);
+                Breed cBreed = inheritBreed(ev.sireBreed, ev.damBreed, rng);
+                std::string defName = "Kitten-" + std::to_string(autoNameCounter++);
+                std::string chosenName = defName;
+                if (!autoName)
                 {
-                    Sex cSex = (sexDist(rng) == 0) ? Sex::Male : Sex::Female;
-                    CoatGenotype cGeno = inheritCoatGenotype(cSex, ev.sireGeno, ev.damGeno, rng);
-                    TemperamentProfile cTemp = inheritTemperament(ev.sireTemp, ev.damTemp, ev.damWasStressed, rng);
-                    std::string defName = "Kitten-" + std::to_string(autoNameCounter++);
-                    cats.emplace_back(nextCatId++, defName, cSex, Origin::Domestic,
-                                      cGeno, cTemp, 0, ev.motherName, ev.fatherName);
+                    chosenName = promptName(tr("Nama anak #", "Kitten name #") + std::to_string(i + 1) + " (" + defName + "): ", defName);
                 }
-                continue;
-            }
-
-            std::cout << "\n==========================================\n"
-                      << "  [★] KELAHIRAN ANAK KUCING!\n"
-                      << "  Induk: " << ev.motherName << " x " << ev.fatherName << "\n"
-                      << "==========================================\n"
-                      << "1. Pilih Sendiri (Jumlah, Jenis Kelamin, Warna)\n"
-                      << "2. Acak Alami Berdasarkan Genetika Induk\n";
-            int mode = promptInt("Pilih (1/2): ");
-
-            if (mode == 1)
-            {
-                int count = promptInt("Jumlah anak kucing yang lahir (1 - 6): ");
-                count = std::clamp(count, 1, 6);
-                for (int i = 0; i < count; ++i)
+                Cat newCat(nextCatId++, chosenName, cSex, Origin::Domestic, cGeno, cTemp, 0, ev.motherName, ev.fatherName, cBreed);
+                newCat.motherId = ev.damId;
+                newCat.fatherId = ev.sireId;
+                Cat *dam = findCatById(ev.damId);
+                if (dam && dam->statLifetimeWeeks >= 48)
                 {
-                    std::cout << "\n--- Anak Kucing #" << (i + 1) << " ---\n";
-                    int sxOpt = promptInt("Jenis kelamin (1 = Jantan, 2 = Betina): ");
-                    Sex cSex = (sxOpt == 2) ? Sex::Female : Sex::Male;
-                    CoatColor cColor = promptChooseCoatColor();
-                    CoatGenotype cGeno = genotypeForColor(cSex, cColor, rng);
-                    TemperamentProfile cTemp = inheritTemperament(ev.sireTemp, ev.damTemp, ev.damWasStressed, rng);
-                    std::string defName = "Kitten-" + std::to_string(autoNameCounter++);
-                    std::string chosenName = promptName("Nama anak #" + std::to_string(i + 1) +
-                                                            " (Enter = \"" + defName + "\"): ",
-                                                        defName);
-                    cats.emplace_back(nextCatId++, chosenName, cSex, Origin::Domestic,
-                                      cGeno, cTemp, 0, ev.motherName, ev.fatherName);
-                    std::cout << "  -> " << chosenName << " (" << sexToStr(cSex) << ", "
-                              << colorToStr(cColor) << ") lahir!\n";
-                    printDialogue(ev.motherName, "Mrr-purr... selamat datang ke dunia, " + chosenName + ".");
-                    printDialogue(chosenName, "Mew-mew~ hangat sekali di pelukan Ibu!");
+                    newCat.legacyHealth = 10;
+                    stats.legacies++;
                 }
+                cats.push_back(newCat);
             }
-            else
-            {
-                int count = litterDist(rng);
-                std::cout << "  Lahir " << count << " anak kucing secara alami:\n";
-                for (int i = 0; i < count; ++i)
-                {
-                    Sex cSex = (sexDist(rng) == 0) ? Sex::Male : Sex::Female;
-                    CoatGenotype cGeno = inheritCoatGenotype(cSex, ev.sireGeno, ev.damGeno, rng);
-                    CoatColor cColor = phenotypeFromGenotype(cSex, cGeno);
-                    TemperamentProfile cTemp = inheritTemperament(ev.sireTemp, ev.damTemp, ev.damWasStressed, rng);
-                    std::string defName = "Kitten-" + std::to_string(autoNameCounter++);
-                    std::cout << "\n  Anak #" << (i + 1) << ": " << sexToStr(cSex)
-                              << ", Warna: " << colorToStr(cColor)
-                              << ", Sifat: " << tempToStr(cTemp.primary) << "\n";
-                    std::string chosenName = promptName("  Beri nama (Enter = \"" + defName + "\"): ", defName);
-                    cats.emplace_back(nextCatId++, chosenName, cSex, Origin::Domestic,
-                                      cGeno, cTemp, 0, ev.motherName, ev.fatherName);
-                    printDialogue(ev.motherName, "Mrr-purr... sayangku, " + chosenName + ".");
-                    printDialogue(chosenName, "Mew~!");
-                }
-            }
-            printDialogue("Kamu", "Keluarga " + ev.motherName + " dan " + ev.fatherName + " makin ramai sekarang!");
         }
     }
 
@@ -2106,76 +2754,11 @@ private:
                 money -= 20;
             eq.litterCleanliness = 100;
         }
-
-        bool hasUnsupportedNeonate = false;
-        for (const auto &c : cats)
-        {
-            if (c.isOwned() && c.isNeonatal() && !c.nursing && !eq.hasKittenFormula)
-            {
-                hasUnsupportedNeonate = true;
-                break;
-            }
-        }
-        if (hasUnsupportedNeonate && (cheatUnlimitedCoins || money >= 75))
-        {
-            if (!cheatUnlimitedCoins)
-                money -= 75;
-            eq.hasKittenFormula = true;
-            std::cout << "  [auto] Kitten Formula dibeli otomatis" << (cheatUnlimitedCoins ? " (cheat)." : " (-75 koin).") << "\n";
-        }
-
-        bool needMedicine = false;
-        for (const auto &c : cats)
-            if (c.isOwned() && c.health < 50)
-            {
-                needMedicine = true;
-                break;
-            }
-        if (needMedicine && eq.medicineStock == 0 && (cheatUnlimitedCoins || money >= 20))
-        {
-            int packs = 1 + static_cast<int>(cats.size()) / 4;
-            if (cheatUnlimitedCoins || money >= packs * 20)
-            {
-                if (!cheatUnlimitedCoins)
-                    money -= packs * 20;
-                eq.medicineStock += packs;
-                std::cout << "  [auto] +" << packs << " obat" << (cheatUnlimitedCoins ? " (cheat)." : " (-" + std::to_string(packs * 20) + " koin).") << "\n";
-            }
-        }
-
-        int ownedCount = 0;
-        for (const auto &c : cats)
-            if (c.isOwned())
-                ownedCount++;
-        if (foodStock < ownedCount * 2 && (cheatUnlimitedCoins || money >= 30))
-        {
-            int packs = std::min(5, (ownedCount * 2 - foodStock + 4) / 5 + 1);
-            if (cheatUnlimitedCoins || money >= packs * 30)
-            {
-                if (!cheatUnlimitedCoins)
-                    money -= packs * 30;
-                foodStock += packs * 5;
-                std::cout << "  [auto] +" << packs * 5 << " makanan" << (cheatUnlimitedCoins ? " (cheat)." : " (-" + std::to_string(packs * 30) + " koin).") << "\n";
-            }
-        }
-        if (waterStock < ownedCount * 2 && (cheatUnlimitedCoins || money >= 15))
-        {
-            int packs = std::min(5, (ownedCount * 2 - waterStock + 4) / 5 + 1);
-            if (cheatUnlimitedCoins || money >= packs * 15)
-            {
-                if (!cheatUnlimitedCoins)
-                    money -= packs * 15;
-                waterStock += packs * 5;
-                std::cout << "  [auto] +" << packs * 5 << " air minum" << (cheatUnlimitedCoins ? " (cheat)." : " (-" + std::to_string(packs * 15) + " koin).") << "\n";
-            }
-        }
-
         for (auto &c : cats)
         {
             if (!c.isOwned())
                 continue;
             bool neonateUnsupported = c.isNeonatal() && !eq.hasKittenFormula && !c.nursing;
-
             if (c.hunger < 55 && foodStock > 0 && !neonateUnsupported)
             {
                 foodStock--;
@@ -2190,20 +2773,11 @@ private:
             {
                 eq.medicineStock--;
                 c.health = std::min(100, c.health + 40);
-                c.stress = std::max(0, c.stress - 8);
-                c.weeksSinceLastCheckup = 0;
             }
             if (c.cleanliness < 50 && !c.isNeonatal())
-            {
                 c.cleanliness = std::min(100, c.cleanliness + 40);
-                c.stress = std::min(100, c.stress + 4);
-            }
             if (c.stress > 60)
-            {
                 c.stress = std::max(0, c.stress - 12);
-                if (eq.toys > 0 && c.energy >= 20)
-                    c.energy = std::max(0, c.energy - 8);
-            }
             if (c.bladderNeed >= 60 && eq.litterBoxes > 0 && eq.litterCleanliness >= 25)
             {
                 c.bladderNeed = 10;
@@ -2216,24 +2790,26 @@ private:
     {
         bool isMultiWeek = (weeksToAdvance > 1);
         int deathCount = 0;
-
+        eventDiscount = false;
+        eventAdoptBonus = false;
         for (int step = 0; step < weeksToAdvance; ++step)
         {
             if (isMultiWeek)
                 autoMaintainDuringTimeSkip();
             totalWeeksElapsed++;
-            preyPool = std::min(30, preyPool + 3);
+            Season season = seasonFromWeek(totalWeeksElapsed);
+            if ((int)(rng() % 100) < 30)
+                weather = static_cast<Weather>(rng() % 4);
+            if (!isMultiWeek && (int)(rng() % 100) < 15)
+                triggerRandomEvent();
+            int preyAdd = (season == Season::Summer) ? 5 : 3;
+            preyPool = std::min(30, preyPool + preyAdd);
             bool mentor = hasAdultMentor();
             std::vector<BirthEvent> birthQueue;
-
             if (!isMultiWeek)
             {
-                std::cout << "\n=== " << formatCalendarDate(totalWeeksElapsed) << " ===\n";
-                printDialogue("Kamu", "Selamat pagi di " + formatCalendarDate(totalWeeksElapsed) + ", semua!");
-                if (!cats.empty())
-                    printDialogue(cats.front().name, "Mrr-meow~ hari baru dimulai!");
+                std::cout << "\n=== " << formatCalendarDate(totalWeeksElapsed) << " · " << seasonIcon(season) << " " << seasonToStr(season) << " · " << weatherToStr(weather) << " ===\n";
             }
-
             const Cat *fallbackMale = nullptr;
             for (const auto &c : cats)
             {
@@ -2243,7 +2819,6 @@ private:
                     break;
                 }
             }
-
             std::vector<Cat> survivors;
             for (auto &c : cats)
             {
@@ -2251,16 +2826,16 @@ private:
                 if (!sirePtr)
                     sirePtr = fallbackMale;
                 std::string deathReason;
-                if (c.advanceWeek(rng, eq, mentor, birthQueue, sirePtr, deathReason, isMultiWeek))
+                if (c.advanceWeek(rng, eq, mentor, birthQueue, sirePtr, deathReason, season, isMultiWeek))
                 {
                     survivors.push_back(c);
                 }
                 else
                 {
                     deathCount++;
+                    stats.deaths++;
                     std::string dateStr = formatCalendarDate(totalWeeksElapsed);
-                    std::cout << "  [X] (" << dateStr << ") " << c.name << " meninggal karena " << deathReason << ".\n";
-                    printDialogue("Kamu", "Selamat jalan, " + c.name + "... kamu selalu jadi bagian koloni ini.");
+                    std::cout << "  [X] " << c.name << " " << tr("meninggal:", "died:") << " " << deathReason << "\n";
                     FallenCatRecord rec;
                     rec.originalId = c.id;
                     rec.name = c.name;
@@ -2276,33 +2851,165 @@ private:
                     rec.fatherName = c.fatherName;
                     rec.causeOfDeath = deathReason;
                     rec.diedOnDate = dateStr;
+                    rec.breed = c.breed;
                     fallenCats.push_back(rec);
                 }
             }
             cats = std::move(survivors);
-
+            // Contagion
+            for (auto &c : cats)
+            {
+                if (!c.hasDisease() || !isDiseaseContagious(c.disease))
+                    continue;
+                for (auto &other : cats)
+                {
+                    if (other.id == c.id || other.hasDisease() || !other.isOwned() || other.vaccinated || other.eternal)
+                        continue;
+                    if ((int)(rng() % 100) < 8)
+                    {
+                        other.disease = c.disease;
+                        other.diseaseWeeks = 0;
+                        other.statSickCount++;
+                    }
+                }
+            }
             if (!birthQueue.empty())
                 processBirthEvents(birthQueue, isMultiWeek);
         }
-
         if (isMultiWeek)
         {
-            std::cout << "\n-> Waktu dipercepat +" << weeksToAdvance << " minggu!\n"
-                      << "   Tanggal sekarang: " << formatCalendarDate(totalWeeksElapsed) << "\n"
-                      << "   Populasi hidup: " << cats.size() << " kucing"
-                      << (deathCount > 0 ? " (" + std::to_string(deathCount) + " meninggal)" : "") << ".\n";
-            printDialogue("Kamu", "Waktu berlalu cepat hingga " + formatCalendarDate(totalWeeksElapsed) + ".");
-            if (!cats.empty())
-                printDialogue(cats.front().name, "Mrr-purr... kami tumbuh dan melewati hari-hari bersama!");
+            std::cout << "\n-> +" << weeksToAdvance << " " << tr("minggu", "weeks") << "! " << tr("Pop", "Pop") << ": " << cats.size()
+                      << (deathCount > 0 ? " (" + std::to_string(deathCount) + " " + tr("mati", "dead") + ")" : "") << "\n";
         }
+        checkAchievements();
+    }
+    void triggerRandomEvent()
+    {
+        int idx = rng() % 12;
+        currentEventName.clear();
+        currentEventDesc.clear();
+        switch (idx)
+        {
+        case 0:
+            currentEventName = tr("Tamu Datang", "Visitor");
+            currentEventDesc = tr("+50 koin", "+50 coins");
+            if (!cheatUnlimitedCoins)
+                money += 50;
+            break;
+        case 1:
+            currentEventName = tr("Hujan Deras", "Heavy Rain");
+            currentEventDesc = tr("Prey -2", "Prey -2");
+            preyPool = std::max(0, preyPool - 2);
+            break;
+        case 2:
+            currentEventName = tr("Pasar Murah", "Discount");
+            currentEventDesc = tr("50% off", "50% off");
+            eventDiscount = true;
+            break;
+        case 3:
+            currentEventName = tr("Anak Ditemukan", "Kitten Found");
+            currentEventDesc = "+1 kitten";
+            {
+                Sex sex = (rng() % 2 == 0) ? Sex::Male : Sex::Female;
+                Cat k(nextCatId++, "Found-" + std::to_string(nextCatId), sex, Origin::Domestic,
+                      static_cast<CoatColor>(rng() % 24), 4, 0, rng, static_cast<Breed>(rng() % 8));
+                cats.push_back(k);
+            }
+            break;
+        case 4:
+            currentEventName = tr("Wabah Flu", "Flu Outbreak");
+            currentEventDesc = tr("Kucing tidak vaksin sakit", "Unvaccinated sick");
+            for (auto &c : cats)
+                if (!c.vaccinated && !c.eternal && !c.hasDisease() && (int)(rng() % 100) < 30)
+                {
+                    c.disease = Disease::Flu;
+                    c.diseaseWeeks = 0;
+                    c.statSickCount++;
+                }
+            break;
+        case 5:
+            currentEventName = tr("Panen Baik", "Good Harvest");
+            currentEventDesc = tr("Prey +10", "Prey +10");
+            preyPool = std::min(30, preyPool + 10);
+            break;
+        case 6:
+            currentEventName = tr("Pajak", "Tax");
+            currentEventDesc = tr("-100", "-100");
+            if (!cheatUnlimitedCoins)
+                money = std::max(0, money - 100);
+            break;
+        case 7:
+            currentEventName = tr("Hari Adopsi", "Adoption Day");
+            currentEventDesc = tr("Diskon rescue", "Rescue discount");
+            eventAdoptBonus = true;
+            break;
+        case 8:
+            currentEventName = tr("Bulan Purnama", "Full Moon");
+            currentEventDesc = tr("Hunter aktif", "Hunters active");
+            break;
+        case 9:
+            currentEventName = tr("Kunjungan Vet", "Vet Visit");
+            currentEventDesc = tr("+10 HP semua", "+10 HP all");
+            for (auto &c : cats)
+                if (c.isOwned())
+                    c.health = std::min(100, c.health + 10);
+            break;
+        case 10:
+            currentEventName = tr("Kucing Hilang", "Lost Cat");
+            currentEventDesc = tr("Satu terluka", "One injured");
+            {
+                std::vector<Cat *> owned;
+                for (auto &c : cats)
+                    if (c.isOwned())
+                        owned.push_back(&c);
+                if (!owned.empty())
+                {
+                    Cat *v = owned[rng() % owned.size()];
+                    if (!v->eternal)
+                    {
+                        v->health = std::max(5, v->health - 20);
+                        v->disease = Disease::Injury;
+                        v->diseaseWeeks = 0;
+                    }
+                }
+            }
+            break;
+        case 11:
+            currentEventName = tr("Kucing Tetangga", "Neighbor Cat");
+            currentEventDesc = tr("Duel liar vs liar", "Wild duel");
+            {
+                std::vector<Cat *> wilds;
+                for (auto &c : cats)
+                    if (!c.isOwned())
+                        wilds.push_back(&c);
+                if (wilds.size() >= 2)
+                {
+                    // Wild vs wild
+                    Cat *a = wilds[0];
+                    Cat *b = wilds[1];
+                    bool aW = rng() % 2 == 0;
+                    Cat *lose = aW ? b : a;
+                    if ((int)(rng() % 100) < 20 && !lose->eternal)
+                    {
+                        killCat(lose->id, "duel liar vs liar", "killedByCat");
+                    }
+                    else
+                    {
+                        lose->health = std::max(5, lose->health - 15);
+                    }
+                }
+            }
+            break;
+        }
+        std::cout << "\n  📢 EVENT: " << currentEventName << " — " << currentEventDesc << "\n";
     }
 
     void timeAdvanceMenu()
     {
-        std::cout << "\n--- Kalender & Percepat Waktu ---\n"
-                  << "Tanggal Saat Ini: " << formatCalendarDate(totalWeeksElapsed) << "\n"
-                  << "1. Maju +1 Minggu\n2. Maju +1 Bulan (4 Minggu)\n3. Maju +1 Tahun (48 Minggu)\n0. Batal\n";
-        int opt = promptInt("Pilih: ");
+        std::cout << "\n"
+                  << formatCalendarDate(totalWeeksElapsed) << " · " << seasonToStr(seasonFromWeek(totalWeeksElapsed)) << " · " << weatherToStr(weather) << "\n"
+                  << "1. +1 " << tr("minggu", "week") << "\n2. +4\n3. +48\n0. Batal\n";
+        int opt = promptInt(tr("Pilih: ", "Choose: "));
         if (opt == 1)
             advanceTimeWeeks(1);
         else if (opt == 2)
@@ -2311,451 +3018,587 @@ private:
             advanceTimeWeeks(48);
     }
 
-    void reviveFallenCatMenu()
+    void huntMenu()
     {
-        const int reviveCost = 150;
-        std::cout << "\n--- Hidupkan Kucing Mati (Biaya: " << reviveCost << " koin" << (cheatUnlimitedCoins ? ", CHEAT AKTIF" : "") << ") ---\n";
-        if (fallenCats.empty())
-        {
-            std::cout << "  [i] Belum ada kucing yang meninggal.\n";
-            printDialogue("Kamu", "Semua kucing masih ada di sekitar sini!");
+        int id = promptInt("ID: ");
+        Cat *c = findCatById(id);
+        if (!requireOwned(c, "hunt"))
             return;
-        }
-        for (size_t i = 0; i < fallenCats.size(); ++i)
-        {
-            const auto &f = fallenCats[i];
-            std::cout << "  " << (i + 1) << ". [" << f.originalId << "] " << f.name
-                      << " (" << sexToStr(f.sex) << ", " << colorToStr(f.color)
-                      << ", Usia: " << f.ageWeeks << "mgg, Wafat: " << f.diedOnDate
-                      << " - " << f.causeOfDeath << ")\n";
-        }
-        int idx = promptInt("Pilih nomor (0 = batal): ");
-        if (idx <= 0 || idx > static_cast<int>(fallenCats.size()))
+        Season season = seasonFromWeek(totalWeeksElapsed);
+        if (c->huntPrey(rng, foodStock, waterStock, money, preyPool, season))
+            stats.huntWins++;
+    }
+    void rescueMenu()
+    {
+        int cost = eventAdoptBonus ? 30 : 45;
+        if (!cheatUnlimitedCoins && money < cost)
             return;
-        if (!cheatUnlimitedCoins && money < reviveCost)
+        if (!cheatUnlimitedCoins)
+            money -= cost;
+        std::cout << "1. Dewasa 2. Yatim 3. Induk+anak 4. Keluarga\n";
+        int mode = promptInt("");
+        auto pickCol = [this]()
+        { return static_cast<CoatColor>(rng() % 24); };
+        auto pickSex = [this]()
+        { return (rng() % 2 == 0) ? Sex::Male : Sex::Female; };
+        auto pickBreed = [this]()
+        { return static_cast<Breed>(rng() % 8); };
+        if (mode == 1)
         {
-            std::cout << "  [!] Koin tidak cukup (butuh " << reviveCost << " koin, punya " << money << " koin).\n";
-            return;
+            Sex sx = pickSex();
+            CoatColor cc = pickCol();
+            int id = nextCatId++;
+            std::string nm = promptName("Name: ", "Wild-" + std::to_string(id));
+            Cat cat(id, nm, sx, Origin::Feral, cc, 48, id, rng, pickBreed());
+            cats.push_back(cat);
+            stats.rescued++;
+            offerAdoption(cats.back(), "liar");
         }
-
-        FallenCatRecord rec = fallenCats[static_cast<size_t>(idx - 1)];
-        int revivedId = rec.originalId;
-        bool idConflict = false;
-        for (const auto &c : cats)
+        else if (mode == 2)
         {
-            if (c.id == revivedId)
+            int count = 2 + rng() % 2;
+            for (int i = 0; i < count; ++i)
             {
-                idConflict = true;
-                break;
+                int id = nextCatId++;
+                Cat cat(id, "Kit-" + std::to_string(id), pickSex(), Origin::Stray, pickCol(), 2, i + 1, rng, pickBreed());
+                cats.push_back(cat);
+                stats.rescued++;
             }
         }
-        if (idConflict)
+        else if (mode == 3)
         {
-            revivedId = nextCatId++;
-            std::cout << "  [i] ID asli " << rec.originalId
-                      << " sudah terpakai, dialokasikan ID baru: " << revivedId << ".\n";
+            int momId = nextCatId++;
+            Cat mom(momId, "Bella-" + std::to_string(momId), Sex::Female, Origin::Stray, pickCol(), 42, 1, rng, pickBreed());
+            mom.nursing = true;
+            mom.nursingWeeksLeft = 5;
+            CoatGenotype mg = mom.genotype;
+            TemperamentProfile mt = mom.temperament;
+            Breed mb = mom.breed;
+            cats.push_back(mom);
+            int count = 2 + rng() % 2;
+            CoatGenotype emptySire;
+            TemperamentProfile emptySireTemp;
+            emptySireTemp.primary = Temperament::Active;
+            emptySireTemp.secondary = Temperament::Affectionate;
+            for (int i = 0; i < count; ++i)
+            {
+                CoatGenotype cg = inheritCoatGenotype(pickSex(), emptySire, mg, rng);
+                TemperamentProfile ct = inheritTemperament(emptySireTemp, mt, false, rng);
+                int id = nextCatId++;
+                Cat kid(id, "Kit-" + std::to_string(id), pickSex(), Origin::Stray, cg, ct, 2, mom.name, "Unknown", mb);
+                kid.motherId = momId;
+                cats.push_back(kid);
+                stats.rescued++;
+            }
         }
-        else if (revivedId >= nextCatId)
+        else if (mode == 4)
         {
-            nextCatId = revivedId + 1;
+            int momId = nextCatId++, dadId = nextCatId++;
+            Cat mom(momId, "Luna-" + std::to_string(momId), Sex::Female, Origin::Stray, pickCol(), 45, 2, rng, pickBreed());
+            mom.nursing = true;
+            mom.nursingWeeksLeft = 5;
+            Cat dad(dadId, "Max-" + std::to_string(dadId), Sex::Male, Origin::Feral, pickCol(), 52, 3, rng, pickBreed());
+            CoatGenotype mg = mom.genotype, dg = dad.genotype;
+            TemperamentProfile mt = mom.temperament, dt = dad.temperament;
+            Breed mb = mom.breed, db = dad.breed;
+            cats.push_back(mom);
+            cats.push_back(dad);
+            int count = 2 + rng() % 2;
+            for (int i = 0; i < count; ++i)
+            {
+                CoatGenotype cg = inheritCoatGenotype(pickSex(), dg, mg, rng);
+                TemperamentProfile ct = inheritTemperament(dt, mt, false, rng);
+                Breed cb = inheritBreed(db, mb, rng);
+                int id = nextCatId++;
+                Cat kid(id, "Kit-" + std::to_string(id), pickSex(), Origin::Stray, cg, ct, 2, mom.name, dad.name, cb);
+                kid.motherId = momId;
+                kid.fatherId = dadId;
+                cats.push_back(kid);
+                stats.rescued++;
+            }
         }
-
-        if (!cheatUnlimitedCoins)
-            money -= reviveCost;
-        fallenCats.erase(fallenCats.begin() + (idx - 1));
-
-        Cat revived(revivedId, rec.name, rec.sex, rec.origin,
-                    rec.genotype, rec.temperament, rec.ageWeeks,
-                    rec.motherName, rec.fatherName);
-        revived.neutered = rec.neutered;
-        revived.vaccinated = rec.vaccinated;
-        revived.health = 85;
-        revived.hunger = 80;
-        revived.thirst = 85;
-        revived.stress = 20;
-        revived.currentBehavior = Behavior::PurringComfort;
-        std::string revivedName = revived.name;
-        cats.push_back(std::move(revived));
-
-        std::cout << "  -> [★] " << revivedName << " (ID " << revivedId
-                  << ") berhasil dihidupkan kembali" << (cheatUnlimitedCoins ? " (cheat: gratis)." : " (-" + std::to_string(reviveCost) + " koin).") << "\n";
-        printDialogue("Kamu", "Selamat datang kembali ke pelukan koloni, " + revivedName + "!");
-        printDialogue(revivedName, "Mrr-purrrrr... rasanya hangat sekali bisa kembali bersamamu!");
-        if (cats.size() >= 2)
-            printDialogue(cats.front().name, "Meow-mrrp! Senang melihatmu kembali, " + revivedName + "!");
     }
 
     void fightMenu()
     {
-        std::cout << "\n--- Arena Berkelahi Kucing ---\n"
-                  << "1. Kucing Milikmu vs Kucing Milikmu\n"
-                  << "2. Kucing Milikmu vs Kucing Liar/Stray\n"
-                  << "3. Kucing Liar/Stray vs Kucing Liar/Stray (tonton saja)\n"
-                  << "0. Batal\n";
-        int opt = promptInt("Pilih: ");
-        if (opt == 0)
-            return;
-
-        auto findWild = [&]() -> Cat *
-        {
-            for (auto &c : cats)
-                if (!c.isOwned())
-                    return &c;
-            return nullptr;
-        };
-        auto findWildExcept = [&](int excludeId) -> Cat *
-        {
-            for (auto &c : cats)
-                if (!c.isOwned() && c.id != excludeId)
-                    return &c;
-            return nullptr;
-        };
-
+        std::cout << "1. " << tr("Milikmu vs Milikmu (Roleplay)", "Owned vs Owned (Roleplay)") << "\n"
+                  << "2. " << tr("Milikmu vs Liar (Roleplay)", "Owned vs Wild (Roleplay)") << "\n"
+                  << "3. " << tr("Liar vs Liar (Tonton)", "Wild vs Wild") << "\n";
+        int opt = promptInt("");
         if (opt == 1)
         {
-            std::cout << "Pilih 2 kucing milikmu:\n";
-            int idA = promptInt("ID kucing A: ");
-            int idB = promptInt("ID kucing B: ");
+            int idA = promptInt("ID A: ");
+            int idB = promptInt("ID B: ");
             Cat *a = findCatById(idA);
             Cat *b = findCatById(idB);
-            if (!a || !b || a == b)
-            {
-                std::cout << "  [!] Pasangan tidak valid.\n";
-                return;
-            }
-            if (!requireOwned(a, "berkelahi"))
-                return;
-            if (!requireOwned(b, "berkelahi"))
-                return;
-            if (a->isNeonatal() || b->isNeonatal() || a->isKitten() || b->isKitten())
-            {
-                std::cout << "  [!] Kucing kitten/neonatal tidak boleh berkelahi.\n";
-                return;
-            }
-            if (a->pregnant || b->pregnant || a->nursing || b->nursing)
-            {
-                std::cout << "  [!] Induk hamil/menyusui tidak boleh berkelahi.\n";
-                return;
-            }
-            printDialogue("Kamu", a->name + " vs " + b->name + "! Ayo lihat siapa yang lebih tangguh...");
-            a->duelWith(*b, rng);
+            if (a && b && a != b)
+                roleplayDuel(a, b);
         }
         else if (opt == 2)
         {
-            int idA = promptInt("ID kucing milikmu: ");
+            int idA = promptInt("ID: ");
             Cat *a = findCatById(idA);
-            if (!requireOwned(a, "berkelahi"))
+            if (!requireOwned(a, ""))
                 return;
-            if (a->isNeonatal() || a->isKitten() || a->pregnant || a->nursing)
-            {
-                std::cout << "  [!] Kucing ini belum/tidak bisa berkelahi.\n";
-                return;
-            }
-            Cat *wild = findWild();
-            if (!wild)
-            {
-                std::cout << "  [!] Tidak ada kucing liar/stray di sekitar.\n";
-                return;
-            }
-            std::cout << "  Liar yang menantang: [" << wild->id << "] " << wild->name
-                      << " (" << originToStr(wild->origin) << ", Power berburu: " << wild->huntingSkill << ")\n";
-            printDialogue("Kamu", a->name + ", hadapi " + wild->name + "! Hati-hati...");
-            printDialogue(wild->name, "Grr-hiss! Kau ingin tantangan? Aku siap!");
-            a->duelWith(*wild, rng);
+            Cat *wild = nullptr;
+            for (auto &c : cats)
+                if (!c.isOwned())
+                {
+                    wild = &c;
+                    break;
+                }
+            if (wild)
+                roleplayDuel(a, wild);
         }
         else if (opt == 3)
         {
-            Cat *a = findWild();
-            if (!a)
-            {
-                std::cout << "  [!] Tidak ada kucing liar/stray.\n";
+            std::vector<Cat *> wilds;
+            for (auto &c : cats)
+                if (!c.isOwned())
+                    wilds.push_back(&c);
+            if (wilds.size() < 2)
                 return;
-            }
-            Cat *b = findWildExcept(a->id);
-            if (!b)
+            const Cat *a = wilds[0];
+            Cat *b = wilds[1];
+            std::cout << "  " << a->name << " vs " << b->name << "\n";
+            if ((int)(rng() % 100) < 20 && !b->eternal)
             {
-                std::cout << "  [!] Butuh minimal 2 kucing liar/stray untuk tontonan.\n";
-                return;
+                killCat(b->id, "duel liar vs liar", "killedByCat");
+                std::cout << "  💀 " << b->name << " MATI!\n";
             }
-            std::cout << "  Menonton: " << a->name << " vs " << b->name << " (keduanya liar)\n";
-            printDialogue("Kamu", "Aku hanya menonton dari kejauhan...");
-            a->duelWith(*b, rng);
-        }
-    }
-
-    void adoptExistingWildCatMenu()
-    {
-        std::vector<Cat *> wilds;
-        for (auto &c : cats)
-            if (!c.isOwned())
-                wilds.push_back(&c);
-
-        std::cout << "\n--- Adopsi Kucing Liar/Stray Existing (Biaya: 60 koin" << (cheatUnlimitedCoins ? ", CHEAT: gratis" : "") << ") ---\n";
-        if (wilds.empty())
-        {
-            std::cout << "  [i] Tidak ada kucing liar/stray yang bisa diadopsi saat ini.\n";
-            printDialogue("Kamu", "Semua kucing di sekitar sini sudah jadi milikmu!");
-            return;
-        }
-
-        std::cout << "Daftar kucing liar/stray yang bisa diadopsi:\n";
-        for (size_t i = 0; i < wilds.size(); ++i)
-        {
-            const Cat *c = wilds[i];
-            int chance = std::clamp(30 + c->trust, 15, 95);
-            std::cout << "  " << (i + 1) << ". [" << c->id << "] " << c->name
-                      << " (" << sexToStr(c->sex) << ", " << originToStr(c->origin) << ")\n"
-                      << "      Warna: " << colorToStr(c->color)
-                      << " | Sifat: " << tempToStr(c->temperament.primary)
-                      << " | Usia: " << c->ageWeeks << "mgg"
-                      << " | Sehat: " << c->health << "% | Stres: " << c->stress
-                      << "% | Trust: " << c->trust << "%\n"
-                      << "      Peluang adopsi berhasil: ~" << chance << "%\n";
-        }
-        std::cout << "  0. Batal\n";
-        int idx = promptInt("Pilih nomor kucing (0 = batal): ");
-        if (idx <= 0 || idx > static_cast<int>(wilds.size()))
-            return;
-
-        Cat *target = wilds[static_cast<size_t>(idx - 1)];
-        if (target->isNeonatal() && !target->nursing)
-        {
-            std::cout << "  [!] " << target->name << " masih neonatal dan tidak sedang menyusui. ";
-            std::cout << "Tidak bisa diadopsi langsung, gunakan rescue dulu.\n";
-            return;
-        }
-        if (target->nursing)
-        {
-            std::cout << "  [!] " << target->name << " sedang menyusui, tidak bisa dipisahkan dari anak-anaknya.\n";
-            printDialogue(target->name, "Mrr... aku tidak bisa meninggalkan anak-anakku!");
-            return;
-        }
-
-        int cost = 60;
-        if (!cheatUnlimitedCoins && money < cost)
-        {
-            std::cout << "  [!] Koin tidak cukup (butuh " << cost << " koin, punya " << money << " koin).\n";
-            return;
-        }
-        if (!cheatUnlimitedCoins)
-            money -= cost;
-
-        int chance = std::clamp(30 + target->trust, 15, 95);
-        std::uniform_int_distribution<int> roll(1, 100);
-        int r = roll(rng);
-
-        std::cout << "\n  [ADOPTI] Mencoba mendekati " << target->name << "...\n";
-        printDialogue("Kamu", "Pelankan gerakanmu, " + target->name + "... sini, jangan takut.");
-
-        if (r <= chance)
-        {
-            target->origin = Origin::Domestic;
-            target->stress = std::max(0, target->stress - 25);
-            target->trust = std::min(target->maxTrustCap(), target->trust + 15);
-            if (target->temperament.primary == Temperament::Affectionate)
-                target->trust = std::min(target->maxTrustCap(), target->trust + 10);
-            std::cout << "  -> [BERHASIL] " << target->name << " resmi jadi kucing Milikmu! "
-                      << "(Peluang " << chance << "%, roll " << r << ")\n";
-            printDialogue("Kamu", "Selamat datang di keluarga, " + target->name + "!");
-            printDialogue(target->name, "Mrr-purrrr... aku percaya padamu. Aku ikut pulang!");
-        }
-        else
-        {
-            target->stress = std::min(100, target->stress + 12);
-            target->trust = std::max(0, target->trust - 3);
-            std::cout << "  -> [GAGAL] " << target->name << " masih ragu dan menghindar. "
-                      << "(Peluang " << chance << "%, roll " << r << ")\n";
-            std::cout << "  [i] Coba lagi nanti (Trust bisa dinaikkan dengan interaksi / tunggu waktu) atau gunakan menu 7-2.\n";
-            printDialogue("Kamu", "Tidak apa-apa " + target->name + ", aku tidak memaksamu. Pintuku selalu terbuka.");
-            printDialogue(target->name, "Grr-mrr... aku belum siap. Mungkin lain kali.");
+            else
+            {
+                b->health = std::max(5, b->health - 15);
+            }
         }
     }
 
     void boostHeatMenu()
     {
-        const int cost = 40;
-        std::cout << "\n--- Boost Birahi Cepat (Biaya: " << cost << " koin" << (cheatUnlimitedCoins ? ", CHEAT: gratis" : "") << ") ---\n"
-                  << "Memaksa kucing betina masuk masa birahi sekarang (skip tunggu siklus alami).\n"
-                  << "Syarat: betina, belum steril, usia 24-468 mgg, sehat >=60%, tidak hamil/menyusui, belum birahi.\n\n";
-
-        std::vector<Cat *> candidates;
+        std::vector<Cat *> cands;
         for (auto &c : cats)
-        {
             if (c.canBeBoostedToHeat())
-                candidates.push_back(&c);
-        }
-
-        if (candidates.empty())
+                cands.push_back(&c);
+        if (cands.empty())
         {
-            std::cout << "  [i] Tidak ada kucing betina yang memenuhi syarat boost birahi saat ini.\n";
+            std::cout << "  [i] None\n";
             return;
         }
-
-        std::cout << "Kandidat boost birahi:\n";
-        for (size_t i = 0; i < candidates.size(); ++i)
-        {
-            const Cat *c = candidates[i];
-            std::cout << "  " << (i + 1) << ". [" << c->id << "] " << c->name
-                      << " (" << originToStr(c->origin) << ")"
-                      << " | Usia: " << c->ageWeeks << "mgg"
-                      << " | Sehat: " << c->health << "% | Stres: " << c->stress << "%\n";
-        }
-        std::cout << "  0. Batal\n";
-        int idx = promptInt("Pilih nomor kucing (0 = batal): ");
-        if (idx <= 0 || idx > static_cast<int>(candidates.size()))
+        for (size_t i = 0; i < cands.size(); ++i)
+            std::cout << "  " << (i + 1) << ". [" << cands[i]->id << "] " << cands[i]->name << "\n";
+        int idx = promptInt("0=batal: ");
+        if (idx <= 0 || idx > (int)cands.size())
             return;
-
-        Cat *target = candidates[static_cast<size_t>(idx - 1)];
-        if (!cheatUnlimitedCoins && money < cost)
-        {
-            std::cout << "  [!] Koin tidak cukup (butuh " << cost << " koin, punya " << money << " koin).\n";
+        if (!cheatUnlimitedCoins && money < 40)
             return;
-        }
         if (!cheatUnlimitedCoins)
-            money -= cost;
+            money -= 40;
+        cands[idx - 1]->inHeat = true;
+        cands[idx - 1]->stress = std::min(100, cands[idx - 1]->stress + 10);
+        std::cout << "  -> " << cands[idx - 1]->name << " [Birahi]\n";
+    }
 
-        target->inHeat = true;
-        target->stress = std::min(100, target->stress + 10);
-        target->energy = std::max(0, target->energy - 5);
-
-        std::cout << "  -> [BOOST] " << target->name << " langsung masuk masa [Birahi]!"
-                  << (cheatUnlimitedCoins ? " (cheat: gratis)." : " (-" + std::to_string(cost) + " koin).") << "\n";
-        printDialogue("Kamu", "Ayo " + target->name + ", saatnya... aku bantu dengan sedikit ramuan khusus.");
-        printDialogue(target->name, "Meoww-mrrp~! Tiba-tiba aku merasa hangat dan gelisah... masa birahi datang lebih cepat!");
-        std::cout << "  [i] " << target->name << " sekarang [Birahi]. Bisa langsung dikawinkan lewat Menu 6 (jika syarat terpenuhi).\n";
+    void adoptExistingWildMenu()
+    {
+        std::vector<Cat *> wilds;
+        for (auto &c : cats)
+            if (!c.isOwned())
+                wilds.push_back(&c);
+        if (wilds.empty())
+            return;
+        for (size_t i = 0; i < wilds.size(); ++i)
+            std::cout << "  " << (i + 1) << ". [" << wilds[i]->id << "] " << wilds[i]->name << "\n";
+        int idx = promptInt("0=batal: ");
+        if (idx <= 0 || idx > (int)wilds.size())
+            return;
+        Cat *target = wilds[idx - 1];
+        if (target->isNeonatal() && !target->nursing)
+            return;
+        if (target->nursing)
+            return;
+        if (!cheatUnlimitedCoins && money < 60)
+            return;
+        if (!cheatUnlimitedCoins)
+            money -= 60;
+        int chance = std::clamp(30 + target->trust, 15, 95);
+        if ((int)(rng() % 100) <= chance)
+        {
+            target->origin = Origin::Domestic;
+            target->stress = std::max(0, target->stress - 25);
+            target->trust = std::min(target->maxTrustCap(), target->trust + 15);
+            target->bondWithOwner = 20;
+            stats.adopted++;
+            std::cout << "  -> [BERHASIL] " << target->name << " -> Milikmu!\n";
+        }
+        else
+        {
+            target->stress = std::min(100, target->stress + 12);
+            target->trust = std::max(0, target->trust - 3);
+            std::cout << "  -> [GAGAL]\n";
+        }
     }
 
     void eternalCatMenu()
     {
-        std::cout << "\n--- CHEAT: ETERNAL CAT (Anti-Mati) ---\n"
-                  << "Kucing eternal tidak bisa mati karena apapun (kelaparan, dehidrasi, usia tua, penyakit, duel).\n"
-                  << "Health minimum: 25%. Tetap bisa dirawat seperti biasa.\n"
-                  << "1. Toggle per Kucing (by ID)\n"
-                  << "2. Aktifkan semua kucing Milikmu\n"
-                  << "3. Aktifkan SEMUA kucing (termasuk liar)\n"
-                  << "4. Nonaktifkan SEMUA kucing\n"
-                  << "5. Tampilkan daftar kucing Eternal\n"
-                  << "0. Kembali\n";
-        int opt = promptInt("Pilih: ");
-
+        std::cout << "1. Per ID 2. Milikmu 3. SEMUA 4. Nonaktifkan 5. Daftar\n";
+        int opt = promptInt("");
         if (opt == 1)
         {
-            int id = promptInt("ID kucing: ");
+            int id = promptInt("ID: ");
             Cat *c = findCatById(id);
-            if (!c)
-            {
-                std::cout << "  [!] ID tidak ditemukan.\n";
-                return;
-            }
-            c->eternal = !c->eternal;
-            std::cout << "  -> " << c->name << " sekarang " << (c->eternal ? "ETERNAL (tidak bisa mati)" : "NORMAL (bisa mati)") << ".\n";
+            if (c)
+                c->eternal = !c->eternal;
         }
         else if (opt == 2)
         {
-            int count = 0;
             for (auto &c : cats)
                 if (c.isOwned())
-                {
                     c.eternal = true;
-                    count++;
-                }
-            std::cout << "  -> " << count << " kucing Milikmu di-set ETERNAL.\n";
         }
         else if (opt == 3)
         {
-            int count = 0;
             for (auto &c : cats)
-            {
                 c.eternal = true;
-                count++;
-            }
-            std::cout << "  -> " << count << " kucing (semua) di-set ETERNAL.\n";
         }
         else if (opt == 4)
         {
-            int count = 0;
             for (auto &c : cats)
-                if (c.eternal)
-                {
-                    c.eternal = false;
-                    count++;
-                }
-            std::cout << "  -> " << count << " kucing dinonaktifkan status Eternal.\n";
+                c.eternal = false;
         }
         else if (opt == 5)
         {
-            int count = 0;
-            std::cout << "  Daftar kucing ETERNAL:\n";
             for (const auto &c : cats)
-            {
                 if (c.eternal)
-                {
-                    count++;
-                    std::cout << "    [" << c.id << "] " << c.name
-                              << " (" << originToStr(c.origin) << ", Sehat: " << c.health << "%)\n";
-                }
-            }
-            if (count == 0)
-                std::cout << "    (Tidak ada kucing eternal saat ini)\n";
-            else
-                std::cout << "  Total: " << count << " kucing eternal\n";
+                    std::cout << "  [" << c.id << "] " << c.name << "\n";
         }
     }
 
     void cheatMenu()
     {
-        std::cout << "\n--- CHEAT MENU ---\n"
-                  << "Status Unlimited Coins: " << (cheatUnlimitedCoins ? "AKTIF" : "NONAKTIF") << "\n"
-                  << "Koin saat ini: " << money << "\n"
-                  << "1. " << (cheatUnlimitedCoins ? "Matikan" : "Aktifkan") << " Unlimited Coins\n"
-                  << "2. Tambah 1000 koin instan\n"
-                  << "3. Tambah 10000 koin instan\n"
-                  << "4. Set koin ke 999999\n"
-                  << "5. Buka Menu Eternal Cat (Anti-Mati)\n"
-                  << "0. Kembali\n";
-        int opt = promptInt("Pilih: ");
-        switch (opt)
-        {
-        case 1:
+        std::cout << "1. Toggle unlimited coins: " << (cheatUnlimitedCoins ? "ON" : "OFF") << "\n"
+                  << "2. +1000\n3. +10000\n4. Set 999999\n5. Eternal Cat\n0. Back\n";
+        int opt = promptInt("");
+        if (opt == 1)
             cheatUnlimitedCoins = !cheatUnlimitedCoins;
-            std::cout << "  -> Unlimited Coins sekarang: " << (cheatUnlimitedCoins ? "AKTIF" : "NONAKTIF") << "\n";
-            break;
-        case 2:
+        else if (opt == 2)
             money += 1000;
-            std::cout << "  -> +1000 koin. Total: " << money << "\n";
-            break;
-        case 3:
+        else if (opt == 3)
             money += 10000;
-            std::cout << "  -> +10000 koin. Total: " << money << "\n";
-            break;
-        case 4:
+        else if (opt == 4)
             money = 999999;
-            std::cout << "  -> Koin diset ke " << money << "\n";
-            break;
-        case 5:
+        else if (opt == 5)
             eternalCatMenu();
-            break;
-        default:
-            break;
+    }
+
+    // ========== v3.5 MENUS ==========
+    void showAncestryMenu()
+    {
+        int id = promptInt("ID: ");
+        Cat *c = findCatById(id);
+        if (!c)
+            return;
+        std::cout << "\n=== SILSILAH: " << c->name << " ===\n";
+        printAncestryTree(*c, 0, 3);
+    }
+    void printAncestryTree(const Cat &c, int depth, int maxDepth)
+    {
+        std::string indent(depth * 4, ' ');
+        std::cout << indent << "[" << c.id << "] " << c.name << " (" << sexToStr(c.sex) << ", " << colorToStr(c.color) << ", " << breedToStr(c.breed) << ")\n";
+        if (depth >= maxDepth)
+            return;
+        auto findAnc = [this](const std::string &name) -> const Cat *
+        {
+            if (name.empty() || name == "Unknown")
+                return nullptr;
+            for (const auto &x : cats)
+                if (x.name == name)
+                    return &x;
+            return nullptr;
+        };
+        const Cat *mom = findAnc(c.motherName);
+        const Cat *dad = findAnc(c.fatherName);
+        if (mom)
+        {
+            std::cout << indent << "  Ibu:\n";
+            printAncestryTree(*mom, depth + 1, maxDepth);
+        }
+        if (dad)
+        {
+            std::cout << indent << "  Ayah:\n";
+            printAncestryTree(*dad, depth + 1, maxDepth);
+        }
+    }
+    void showCatStatsMenu()
+    {
+        int id = promptInt("ID: ");
+        Cat *c = findCatById(id);
+        if (!c)
+            return;
+        std::cout << "\n=== STATISTIK: " << c->name << " ===\n"
+                  << "  Lived: " << c->statLifetimeWeeks << " wks\n"
+                  << "  Hunt: " << c->statHuntWins << "/" << c->statHuntTotal << "\n"
+                  << "  Duel: " << c->statDuelWins << "/" << c->statDuelTotal << "\n"
+                  << "  Kittens: " << c->statKittens << "\n"
+                  << "  Cared: " << c->statCared << "\n"
+                  << "  Sick: " << c->statSickCount << "\n"
+                  << "  Friends: " << c->friends.size() << " · Rivals: " << c->rivals.size() << "\n"
+                  << "  Bond: " << c->bondWithOwner << "/100 · Trauma: " << c->trauma << "/100\n";
+    }
+    void showDiaryMenu()
+    {
+        int id = promptInt("ID: ");
+        Cat *c = findCatById(id);
+        if (!c)
+            return;
+        std::cout << "\n=== DIARY: " << c->name << " ===\n";
+        if (c->diary.empty())
+        {
+            std::cout << "  (empty)\n";
+            return;
+        }
+        for (const auto &e : c->diary)
+            std::cout << "  " << e << "\n";
+    }
+    void showAchievementsMenu()
+    {
+        std::cout << "\n=== ACHIEVEMENT (" << achievements.size() << "/28) ===\n";
+        for (const auto &[id, done] : achievements)
+            if (done)
+                std::cout << "  [✓] " << id << "\n";
+    }
+    void showGlobalStatsMenu()
+    {
+        std::cout << "\n=== GLOBAL STATS ===\n"
+                  << "  Weeks: " << totalWeeksElapsed << "\n"
+                  << "  Births: " << stats.births << " · Adopted: " << stats.adopted << " · Rescued: " << stats.rescued << "\n"
+                  << "  Duel wins: " << stats.duelWins << " · Hunt wins: " << stats.huntWins << "\n"
+                  << "  Vaccinated: " << stats.vaccinated << " · Cured: " << stats.cured << "\n"
+                  << "  Revived: " << stats.revived << " · Legacies: " << stats.legacies << "\n"
+                  << "  Friendships: " << stats.friendships << " · Rivalries: " << stats.rivalries << "\n"
+                  << "  💀 Deaths: " << stats.deaths << "\n"
+                  << "    - Euthanasia: " << stats.euthanized << " · Neglect: " << stats.neglect << "\n"
+                  << "    - Accidents: " << stats.accidents << " · By cat: " << stats.killedByCat << " · By user: " << stats.killedByUser << "\n";
+    }
+    void showBreedsMenu()
+    {
+        std::cout << "\n=== BREEDS ===\n";
+        for (const auto &bi : breedData())
+        {
+            std::cout << "  " << breedToStr(bi.breed) << ":";
+            if (bi.bonusHunt)
+                std::cout << " hunt" << (bi.bonusHunt > 0 ? "+" : "") << bi.bonusHunt;
+            if (bi.bonusTrust)
+                std::cout << " trust" << (bi.bonusTrust > 0 ? "+" : "") << bi.bonusTrust;
+            if (bi.bonusHealth)
+                std::cout << " health" << (bi.bonusHealth > 0 ? "+" : "") << bi.bonusHealth;
+            std::cout << "\n";
+        }
+    }
+    void showHintsAndGuide() const
+    {
+        std::cout << "\n=== HINTS ===\n";
+        if (eq.litterCleanliness < 40)
+            std::cout << "  [!] Litter Box kotor\n";
+        for (const auto &c : cats)
+        {
+            std::string issues;
+            if (c.health < 45)
+                issues += " health";
+            if (c.hunger < 45)
+                issues += " hunger";
+            if (c.thirst < 45)
+                issues += " thirst";
+            if (c.hasDisease())
+                issues += " " + diseaseToStr(c.disease);
+            if (c.trauma > 50)
+                issues += " trauma";
+            if (!issues.empty())
+                std::cout << "  - [" << c.id << "] " << c.name << ":" << issues << "\n";
+        }
+    }
+    void socialInteractMenu()
+    {
+        int idA = promptInt("ID A: ");
+        int idB = promptInt("ID B: ");
+        Cat *a = findCatById(idA);
+        Cat *b = findCatById(idB);
+        if (!a || !b || a == b)
+            return;
+        if (!requireOwned(a, "") || !requireOwned(b, ""))
+            return;
+        int roll = rng() % 100;
+        if (roll < 50)
+        {
+            if (std::find(a->friends.begin(), a->friends.end(), b->id) == a->friends.end())
+                a->friends.push_back(b->id);
+            if (std::find(b->friends.begin(), b->friends.end(), a->id) == b->friends.end())
+                b->friends.push_back(a->id);
+            a->trust = std::min(a->maxTrustCap(), a->trust + 5);
+            b->trust = std::min(b->maxTrustCap(), b->trust + 5);
+            a->stress = std::max(0, a->stress - 5);
+            b->stress = std::max(0, b->stress - 5);
+            stats.friendships++;
+            std::cout << "  -> " << a->name << " & " << b->name << " teman!\n";
+        }
+        else if (roll < 80)
+        {
+            std::cout << "  -> Netral\n";
+        }
+        else
+        {
+            if (std::find(a->rivals.begin(), a->rivals.end(), b->id) == a->rivals.end())
+                a->rivals.push_back(b->id);
+            if (std::find(b->rivals.begin(), b->rivals.end(), a->id) == b->rivals.end())
+                b->rivals.push_back(a->id);
+            a->stress = std::min(100, a->stress + 5);
+            b->stress = std::min(100, b->stress + 5);
+            stats.rivalries++;
+            std::cout << "  -> Rival!\n";
         }
     }
 
-    // ==================== v3.3: EXPORT / IMPORT SAVE ====================
-    void exportSaveToBase64()
+    void renameExistingCat()
+    {
+        int id = promptInt("ID: ");
+        Cat *c = findCatById(id);
+        if (!requireOwned(c, ""))
+            return;
+        std::string nn = promptName("Nama baru: ", c->name);
+        c->rename(nn);
+        std::cout << "  -> " << c->name << "\n";
+    }
+    void adoptOrSellCat()
+    {
+        int id = promptInt("ID: ");
+        for (size_t i = 0; i < cats.size(); ++i)
+        {
+            if (cats[i].id == id)
+            {
+                if (!cats[i].isOwned())
+                    return;
+                if (cats[i].isNeonatal() || cats[i].nursing)
+                    return;
+                int val = cats[i].adoptionValue();
+                if (val == 0)
+                    return;
+                std::string nm = cats[i].name;
+                if (!cheatUnlimitedCoins)
+                    money += val;
+                cats.erase(cats.begin() + (long)i);
+                std::cout << "  -> " << nm << " +" << val << "\n";
+                return;
+            }
+        }
+    }
+    void buyEquipmentAndClean()
+    {
+        int disc = eventDiscount ? 50 : 100;
+        auto price = [disc](int base)
+        { return base * disc / 100; };
+        std::cout << "\n1. Food (+5) " << price(30) << "\n2. Water (+5) " << price(15)
+                  << "\n3. Med +1 " << price(20) << "\n4. Clean Litter " << price(20)
+                  << "\n5. LitterBox 70 6. Scratch 90 7. Nest 85 8. Toys 65 9. Formula 75 0. Back\n";
+        int opt = promptInt("");
+        switch (opt)
+        {
+        case 1:
+        {
+            int q = promptQuantity("food", price(30), 100);
+            if (q > 0)
+                foodStock += q * 5;
+            break;
+        }
+        case 2:
+        {
+            int q = promptQuantity("water", price(15), 100);
+            if (q > 0)
+                waterStock += q * 5;
+            break;
+        }
+        case 3:
+        {
+            int q = promptQuantity("medicine", price(20), 100);
+            if (q > 0)
+                eq.medicineStock += q;
+            break;
+        }
+        case 4:
+        {
+            int q = promptQuantity("clean", price(20), 1);
+            if (q > 0)
+                eq.litterCleanliness = 100;
+            break;
+        }
+        case 5:
+        {
+            int q = promptQuantity("litterbox", 70, 50);
+            if (q > 0)
+                eq.litterBoxes += q;
+            break;
+        }
+        case 6:
+        {
+            int q = promptQuantity("scratch", 90, 50);
+            if (q > 0)
+                eq.scratchingPosts += q;
+            break;
+        }
+        case 7:
+        {
+            int q = promptQuantity("nest", 85, 50);
+            if (q > 0)
+                eq.nestingBoxes += q;
+            break;
+        }
+        case 8:
+        {
+            int q = promptQuantity("toys", 65, 50);
+            if (q > 0)
+                eq.toys += q;
+            break;
+        }
+        case 9:
+        {
+            int q = promptQuantity("formula", 75, 20);
+            if (q > 0)
+            {
+                eq.hasKittenFormula = true;
+                foodStock += q * 4;
+            }
+            break;
+        }
+        }
+    }
+
+    // ========== SAVE/LOAD ==========
+    void exportSave()
     {
         std::ostringstream buffer;
-        buffer << "CATEMPIRE_SAVE_V4\n";
+        buffer << "CATEMPIRE_SAVE_V6\n";
         {
-            std::ostringstream rngStr;
-            rngStr << rng;
-            writeLengthPrefixedString(buffer, rngStr.str());
+            std::ostringstream r;
+            r << rng;
+            writeLengthPrefixedString(buffer, r.str());
         }
         buffer << totalWeeksElapsed << ' ' << money << ' ' << foodStock << ' ' << waterStock << ' '
-               << preyPool << ' ' << nextCatId << ' ' << autoNameCounter << ' ' << (showAllCats ? 1 : 0)
-               << ' ' << (cheatUnlimitedCoins ? 1 : 0) << '\n';
+               << preyPool << ' ' << nextCatId << ' ' << autoNameCounter << ' '
+               << (showAllCats ? 1 : 0) << ' ' << (cheatUnlimitedCoins ? 1 : 0) << ' '
+               << static_cast<int>(weather) << '\n';
         buffer << eq.litterBoxes << ' ' << eq.litterCleanliness << ' ' << eq.scratchingPosts << ' '
                << eq.nestingBoxes << ' ' << eq.toys << ' ' << eq.groomingKits << ' '
                << (eq.hasKittenFormula ? 1 : 0) << ' ' << eq.medicineStock << '\n';
+        buffer << stats.births << ' ' << stats.adopted << ' ' << stats.rescued << ' '
+               << stats.duelWins << ' ' << stats.huntWins << ' ' << stats.vaccinated << ' '
+               << stats.cured << ' ' << stats.revived << ' ' << stats.legacies << ' '
+               << stats.friendships << ' ' << stats.rivalries << ' ' << stats.deaths << ' '
+               << stats.euthanized << ' ' << stats.neglect << ' ' << stats.accidents << ' '
+               << stats.killedByUser << ' ' << stats.killedByCat << '\n';
+        buffer << achievements.size() << '\n';
+        for (const auto &[id, done] : achievements)
+        {
+            writeLengthPrefixedString(buffer, id);
+            buffer << (done ? 1 : 0) << '\n';
+        }
         buffer << cats.size() << '\n';
         for (const auto &c : cats)
             c.saveToStream(buffer);
@@ -2765,7 +3608,7 @@ private:
             buffer << "FALLEN_BEGIN\n";
             buffer << f.originalId << ' ' << static_cast<int>(f.sex) << ' ' << static_cast<int>(f.origin)
                    << ' ' << static_cast<int>(f.color) << ' ' << f.ageWeeks << ' '
-                   << (f.neutered ? 1 : 0) << ' ' << (f.vaccinated ? 1 : 0) << '\n';
+                   << (f.neutered ? 1 : 0) << ' ' << (f.vaccinated ? 1 : 0) << ' ' << static_cast<int>(f.breed) << '\n';
             writeLengthPrefixedString(buffer, f.name);
             writeLengthPrefixedString(buffer, f.motherName);
             writeLengthPrefixedString(buffer, f.fatherName);
@@ -2779,246 +3622,187 @@ private:
             buffer << static_cast<int>(f.temperament.primary) << ' ' << static_cast<int>(f.temperament.secondary) << '\n';
             buffer << "FALLEN_END\n";
         }
-
         std::string b64 = base64Encode(buffer.str());
-        std::cout << "\n--- EXPORT SAVE (Base64) ---\n"
-                  << "Panjang: " << b64.size() << " karakter\n"
-                  << "1. Tampilkan di layar (bisa di-copy)\n"
-                  << "2. Simpan ke file (\"" << defaultExportFile << "\")\n"
-                  << "0. Batal\n";
-        int opt = promptInt("Pilih: ");
+        std::cout << "1. Show 2. Save file\n";
+        int opt = promptInt("");
         if (opt == 1)
-        {
-            std::cout << "\n----- BEGIN EXPORT -----\n"
-                      << b64 << "\n----- END EXPORT -----\n";
-            std::cout << "\n[!] Copy teks di antara BEGIN dan END untuk backup.\n";
-        }
+            std::cout << "\n---BEGIN---\n"
+                      << b64 << "\n---END---\n";
         else if (opt == 2)
         {
             std::ofstream out(defaultExportFile);
-            if (!out.is_open())
+            if (out)
             {
-                std::cout << "  [!] Gagal membuka file " << defaultExportFile << "\n";
-                return;
+                out << b64;
+                out.close();
+                std::cout << "  -> " << defaultExportFile << "\n";
             }
-            out << b64;
-            out.close();
-            std::cout << "  -> Berhasil export ke \"" << defaultExportFile << "\" (" << b64.size() << " karakter).\n";
         }
     }
-
-    void importSaveFromBase64()
+    void importSave()
     {
-        std::cout << "\n--- IMPORT SAVE (Base64) ---\n"
-                  << "Save saat ini akan TERTIMPA!\n"
-                  << "1. Baca dari file (\"" << defaultExportFile << "\")\n"
-                  << "2. Paste manual (ketik base64 di baris berikut)\n"
-                  << "0. Batal\n";
-        int opt = promptInt("Pilih: ");
-        if (opt == 0)
-            return;
+        std::cout << "1. File 2. Paste\n";
+        int opt = promptInt("");
         std::string b64;
         if (opt == 1)
         {
             std::ifstream in(defaultExportFile);
-            if (!in.is_open())
-            {
-                std::cout << "  [!] File \"" << defaultExportFile << "\" tidak ditemukan.\n";
+            if (!in)
                 return;
-            }
             std::ostringstream ss;
             ss << in.rdbuf();
             b64 = ss.str();
         }
         else if (opt == 2)
-        {
-            std::cout << "Paste base64 di sini (satu baris, Enter untuk selesai):\n";
             std::getline(std::cin, b64);
-        }
         else
-        {
             return;
-        }
-
-        // Trim whitespace
         while (!b64.empty() && (b64.back() == '\n' || b64.back() == '\r' || b64.back() == ' '))
             b64.pop_back();
-        size_t first = b64.find_first_not_of(" \t\r\n");
-        if (first != std::string::npos)
-            b64 = b64.substr(first);
-
         std::string decoded = base64Decode(b64);
         std::istringstream in(decoded);
-
         std::string header;
-        if (!(in >> header) || header != "CATEMPIRE_SAVE_V4")
+        if (!(in >> header) || header != "CATEMPIRE_SAVE_V6")
         {
-            std::cout << "  [!] Format save tidak valid (bukan CATEMPIRE_SAVE_V4).\n";
+            std::cout << "  [!] Format tidak valid\n";
             return;
         }
-
         std::string rngStr;
         if (!readLengthPrefixedString(in, rngStr))
-        {
-            std::cout << "  [!] Gagal membaca state RNG.\n";
             return;
-        }
         std::istringstream rngIn(rngStr);
-        std::mt19937 newRng;
-        rngIn >> newRng;
-
-        int loadedWeeks = 0, loadedMoney = 0, loadedFood = 0, loadedWater = 0, loadedPrey = 0;
-        int loadedNextId = 1, loadedAutoCnt = 1, loadedShowAll = 1, loadedCheat = 0;
-        if (!(in >> loadedWeeks >> loadedMoney >> loadedFood >> loadedWater >> loadedPrey >> loadedNextId >> loadedAutoCnt >> loadedShowAll))
-        {
-            std::cout << "  [!] Data utama rusak.\n";
+        rngIn >> rng;
+        int lw, lm, lf, lwa, lp, lnid, lanc, lshow, lch, lwt;
+        if (!(in >> lw >> lm >> lf >> lwa >> lp >> lnid >> lanc >> lshow >> lch >> lwt))
             return;
-        }
-        if (!(in >> loadedCheat))
-        {
-            in.clear();
-            std::string dummy;
-            std::getline(in, dummy);
-            loadedCheat = 0;
-        }
-
-        Equipment loadedEq;
-        int hasFormulaInt = 0;
-        if (!(in >> loadedEq.litterBoxes >> loadedEq.litterCleanliness >> loadedEq.scratchingPosts >> loadedEq.nestingBoxes >> loadedEq.toys >> loadedEq.groomingKits >> hasFormulaInt >> loadedEq.medicineStock))
-        {
-            std::cout << "  [!] Data peralatan rusak.\n";
+        totalWeeksElapsed = lw;
+        money = lm;
+        foodStock = lf;
+        waterStock = lwa;
+        preyPool = lp;
+        nextCatId = lnid;
+        autoNameCounter = lanc;
+        showAllCats = (lshow != 0);
+        cheatUnlimitedCoins = (lch != 0);
+        weather = static_cast<Weather>(lwt);
+        int hasF;
+        if (!(in >> eq.litterBoxes >> eq.litterCleanliness >> eq.scratchingPosts >> eq.nestingBoxes >> eq.toys >> eq.groomingKits >> hasF >> eq.medicineStock))
             return;
+        eq.hasKittenFormula = (hasF != 0);
+        if (!(in >> stats.births >> stats.adopted >> stats.rescued >> stats.duelWins >> stats.huntWins >> stats.vaccinated >> stats.cured >> stats.revived >> stats.legacies >> stats.friendships >> stats.rivalries >> stats.deaths >> stats.euthanized >> stats.neglect >> stats.accidents >> stats.killedByUser >> stats.killedByCat))
+            return;
+        size_t acnt = 0;
+        if (!(in >> acnt))
+            return;
+        achievements.clear();
+        for (size_t i = 0; i < acnt; ++i)
+        {
+            std::string id;
+            int done;
+            if (!readLengthPrefixedString(in, id))
+                return;
+            if (!(in >> done))
+                return;
+            achievements[id] = (done != 0);
         }
-        loadedEq.hasKittenFormula = (hasFormulaInt != 0);
-
         size_t catCount = 0;
         if (!(in >> catCount))
-        {
-            std::cout << "  [!] Jumlah kucing rusak.\n";
             return;
-        }
-        std::vector<Cat> loadedCats;
-        loadedCats.reserve(catCount);
+        std::vector<Cat> newCats;
         for (size_t i = 0; i < catCount; ++i)
         {
             Cat c;
-            if (!Cat::loadFromStream(in, c, 4))
+            if (!Cat::loadFromStream(in, c, 6))
             {
-                std::cout << "  [!] Gagal membaca kucing ke-" << (i + 1) << ".\n";
+                std::cout << "  [!] Gagal baca kucing\n";
                 return;
             }
-            loadedCats.push_back(std::move(c));
+            newCats.push_back(std::move(c));
         }
-
-        size_t fallenCount = 0;
-        std::vector<FallenCatRecord> loadedFallen;
-        if (in >> fallenCount)
+        size_t fcount = 0;
+        std::vector<FallenCatRecord> newFallen;
+        if (in >> fcount)
         {
-            loadedFallen.reserve(fallenCount);
-            for (size_t i = 0; i < fallenCount; ++i)
+            for (size_t i = 0; i < fcount; ++i)
             {
-                std::string fTag;
-                if (!(in >> fTag) || fTag != "FALLEN_BEGIN")
-                {
-                    std::cout << "  [!] Data arsip kucing wafat rusak.\n";
-                    return;
-                }
+                std::string t;
+                if (!(in >> t) || t != "FALLEN_BEGIN")
+                    break;
                 FallenCatRecord f;
-                int sx = 0, orig = 0, col = 0, neut = 0, vac = 0;
-                if (!(in >> f.originalId >> sx >> orig >> col >> f.ageWeeks >> neut >> vac))
-                {
-                    std::cout << "  [!] Gagal membaca atribut arsip.\n";
-                    return;
-                }
+                int sx, og, cl, nt, vc, br;
+                if (!(in >> f.originalId >> sx >> og >> cl >> f.ageWeeks >> nt >> vc >> br))
+                    break;
                 f.sex = static_cast<Sex>(sx);
-                f.origin = static_cast<Origin>(orig);
-                f.color = static_cast<CoatColor>(col);
-                f.neutered = (neut != 0);
-                f.vaccinated = (vac != 0);
-                if (!readLengthPrefixedString(in, f.name) ||
-                    !readLengthPrefixedString(in, f.motherName) ||
-                    !readLengthPrefixedString(in, f.fatherName) ||
-                    !readLengthPrefixedString(in, f.causeOfDeath) ||
-                    !readLengthPrefixedString(in, f.diedOnDate))
-                {
-                    std::cout << "  [!] Gagal membaca teks arsip.\n";
-                    return;
-                }
-                int x1Code = 111, x2Code = 111, xxy = 0, ag = 1, dil = 0, ws = 0, sm = 0, pCol = 5, useP = 0, dw = 0;
-                if (!(in >> x1Code >> x2Code >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP >> dw))
-                {
-                    std::cout << "  [!] Gagal membaca genotipe arsip.\n";
-                    return;
-                }
-                f.genotype.x1 = static_cast<char>(x1Code);
-                f.genotype.x2 = static_cast<char>(x2Code);
-                f.genotype.hasXXY = (xxy != 0);
-                f.genotype.agouti = (ag != 0);
-                f.genotype.diluted = (dil != 0);
-                f.genotype.whiteSpotting = (ws != 0);
-                f.genotype.smoke = (sm != 0);
+                f.origin = static_cast<Origin>(og);
+                f.color = static_cast<CoatColor>(cl);
+                f.neutered = nt;
+                f.vaccinated = vc;
+                f.breed = static_cast<Breed>(br);
+                readLengthPrefixedString(in, f.name);
+                readLengthPrefixedString(in, f.motherName);
+                readLengthPrefixedString(in, f.fatherName);
+                readLengthPrefixedString(in, f.causeOfDeath);
+                readLengthPrefixedString(in, f.diedOnDate);
+                int x1c, x2c, xxy, ag, dil, ws, sm, pCol, useP, dw;
+                in >> x1c >> x2c >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP >> dw;
+                f.genotype.x1 = (char)x1c;
+                f.genotype.x2 = (char)x2c;
+                f.genotype.hasXXY = xxy;
+                f.genotype.agouti = ag;
+                f.genotype.diluted = dil;
+                f.genotype.whiteSpotting = ws;
+                f.genotype.smoke = sm;
                 f.genotype.presetColor = static_cast<CoatColor>(pCol);
-                f.genotype.usePreset = (useP != 0);
-                f.genotype.dominantWhite = (dw != 0);
-                int t1 = 0, t2 = 1;
-                if (!(in >> t1 >> t2))
-                {
-                    std::cout << "  [!] Gagal membaca temperamen arsip.\n";
-                    return;
-                }
+                f.genotype.usePreset = useP;
+                f.genotype.dominantWhite = dw;
+                int t1, t2;
+                in >> t1 >> t2;
                 f.temperament.primary = static_cast<Temperament>(t1);
                 f.temperament.secondary = static_cast<Temperament>(t2);
-                std::string endTag;
-                if (!(in >> endTag) || endTag != "FALLEN_END")
-                {
-                    std::cout << "  [!] Penutup arsip tidak valid.\n";
-                    return;
-                }
-                loadedFallen.push_back(std::move(f));
+                std::string end;
+                in >> end;
+                newFallen.push_back(f);
             }
         }
-
-        rng = newRng;
-        totalWeeksElapsed = loadedWeeks;
-        money = loadedMoney;
-        foodStock = loadedFood;
-        waterStock = loadedWater;
-        preyPool = loadedPrey;
-        nextCatId = loadedNextId;
-        autoNameCounter = loadedAutoCnt;
-        showAllCats = (loadedShowAll != 0);
-        cheatUnlimitedCoins = (loadedCheat != 0);
-        eq = loadedEq;
-        cats = std::move(loadedCats);
-        fallenCats = std::move(loadedFallen);
-
-        std::cout << "  -> Berhasil import save! (" << cats.size() << " kucing, "
-                  << formatCalendarDate(totalWeeksElapsed) << ")\n";
-        std::cout << "  [i] Jumlah base64: " << b64.size() << " karakter\n";
+        cats = std::move(newCats);
+        fallenCats = std::move(newFallen);
+        std::cout << "  -> Import OK (" << cats.size() << " cats)\n";
     }
 
     void saveGameToFile() const
     {
-        std::string filename = promptName(
-            "Nama file simpan (Enter = \"" + defaultSaveFile + "\"): ", defaultSaveFile);
+        std::string filename = promptName(tr("Nama file: ", "Filename: "), defaultSaveFile);
         std::ofstream out(filename);
-        if (!out.is_open())
+        if (!out)
         {
-            std::cout << "  [!] Gagal membuka file \"" << filename << "\" untuk menulis.\n";
+            std::cout << "  [!] Gagal buka file\n";
             return;
         }
-        out << "CATEMPIRE_SAVE_V4\n";
+        out << "CATEMPIRE_SAVE_V6\n";
         {
-            std::ostringstream rngStr;
-            rngStr << rng;
-            writeLengthPrefixedString(out, rngStr.str());
+            std::ostringstream r;
+            r << rng;
+            writeLengthPrefixedString(out, r.str());
         }
         out << totalWeeksElapsed << ' ' << money << ' ' << foodStock << ' ' << waterStock << ' '
-            << preyPool << ' ' << nextCatId << ' ' << autoNameCounter << ' ' << (showAllCats ? 1 : 0)
-            << ' ' << (cheatUnlimitedCoins ? 1 : 0) << '\n';
+            << preyPool << ' ' << nextCatId << ' ' << autoNameCounter << ' '
+            << (showAllCats ? 1 : 0) << ' ' << (cheatUnlimitedCoins ? 1 : 0) << ' '
+            << static_cast<int>(weather) << '\n';
         out << eq.litterBoxes << ' ' << eq.litterCleanliness << ' ' << eq.scratchingPosts << ' '
             << eq.nestingBoxes << ' ' << eq.toys << ' ' << eq.groomingKits << ' '
             << (eq.hasKittenFormula ? 1 : 0) << ' ' << eq.medicineStock << '\n';
+        out << stats.births << ' ' << stats.adopted << ' ' << stats.rescued << ' '
+            << stats.duelWins << ' ' << stats.huntWins << ' ' << stats.vaccinated << ' '
+            << stats.cured << ' ' << stats.revived << ' ' << stats.legacies << ' '
+            << stats.friendships << ' ' << stats.rivalries << ' ' << stats.deaths << ' '
+            << stats.euthanized << ' ' << stats.neglect << ' ' << stats.accidents << ' '
+            << stats.killedByUser << ' ' << stats.killedByCat << '\n';
+        out << achievements.size() << '\n';
+        for (const auto &[id, done] : achievements)
+        {
+            writeLengthPrefixedString(out, id);
+            out << (done ? 1 : 0) << '\n';
+        }
         out << cats.size() << '\n';
         for (const auto &c : cats)
             c.saveToStream(out);
@@ -3028,7 +3812,7 @@ private:
             out << "FALLEN_BEGIN\n";
             out << f.originalId << ' ' << static_cast<int>(f.sex) << ' ' << static_cast<int>(f.origin)
                 << ' ' << static_cast<int>(f.color) << ' ' << f.ageWeeks << ' '
-                << (f.neutered ? 1 : 0) << ' ' << (f.vaccinated ? 1 : 0) << '\n';
+                << (f.neutered ? 1 : 0) << ' ' << (f.vaccinated ? 1 : 0) << ' ' << static_cast<int>(f.breed) << '\n';
             writeLengthPrefixedString(out, f.name);
             writeLengthPrefixedString(out, f.motherName);
             writeLengthPrefixedString(out, f.fatherName);
@@ -3042,202 +3826,152 @@ private:
             out << static_cast<int>(f.temperament.primary) << ' ' << static_cast<int>(f.temperament.secondary) << '\n';
             out << "FALLEN_END\n";
         }
-        if (!out.good())
-        {
-            std::cout << "  [!] Terjadi kesalahan saat menulis data.\n";
-            return;
-        }
-        std::cout << "  -> Progres berhasil disimpan ke \"" << filename << "\" ("
-                  << cats.size() << " kucing, " << formatCalendarDate(totalWeeksElapsed) << ").\n";
+        std::cout << "  -> Saved: " << filename << "\n";
     }
 
     void loadGameFromFile()
     {
-        std::string filename = promptName(
-            "Nama file muat (Enter = \"" + defaultSaveFile + "\"): ", defaultSaveFile);
+        std::string filename = promptName(tr("Nama file: ", "Filename: "), defaultSaveFile);
         std::ifstream in(filename);
-        if (!in.is_open())
+        if (!in)
         {
-            std::cout << "  [!] File \"" << filename << "\" tidak ditemukan.\n";
+            std::cout << "  [!] File tidak ada\n";
             return;
         }
-
         std::string header;
-        if (!(in >> header))
+        if (!(in >> header) || (header != "CATEMPIRE_SAVE_V6" && header != "CATEMPIRE_SAVE_V5" && header != "CATEMPIRE_SAVE_V4"))
         {
-            std::cout << "  [!] File kosong/rusak.\n";
+            std::cout << "  [!] Format tidak dikenali\n";
             return;
         }
-        int saveVersion = 0;
-        if (header == "CATEMPIRE_SAVE_V4")
+        int saveVersion = (header == "CATEMPIRE_SAVE_V6") ? 6 : (header == "CATEMPIRE_SAVE_V5") ? 5
+                                                                                                : 4;
+        std::string rngStr;
+        if (!readLengthPrefixedString(in, rngStr))
+            return;
+        std::istringstream rngIn(rngStr);
+        rngIn >> rng;
+        int lw, lm, lf, lwa, lp, lnid, lanc, lshow, lch = 0;
+        if (!(in >> lw >> lm >> lf >> lwa >> lp >> lnid >> lanc >> lshow))
+            return;
+        totalWeeksElapsed = lw;
+        money = lm;
+        foodStock = lf;
+        waterStock = lwa;
+        preyPool = lp;
+        nextCatId = lnid;
+        autoNameCounter = lanc;
+        showAllCats = (lshow != 0);
+        if (saveVersion >= 5)
         {
-            saveVersion = 4;
-            std::string rngStr;
-            if (!readLengthPrefixedString(in, rngStr))
-            {
-                std::cout << "  [!] Gagal membaca state RNG.\n";
+            int w;
+            if (!(in >> lch >> w))
                 return;
+            cheatUnlimitedCoins = (lch != 0);
+            weather = static_cast<Weather>(w);
+        }
+        int hasF;
+        if (!(in >> eq.litterBoxes >> eq.litterCleanliness >> eq.scratchingPosts >> eq.nestingBoxes >> eq.toys >> eq.groomingKits >> hasF >> eq.medicineStock))
+            return;
+        eq.hasKittenFormula = (hasF != 0);
+        if (saveVersion >= 5)
+        {
+            if (!(in >> stats.births >> stats.adopted >> stats.rescued >> stats.duelWins >> stats.huntWins >> stats.vaccinated >> stats.cured >> stats.revived >> stats.legacies >> stats.friendships >> stats.rivalries >> stats.deaths))
+                return;
+            if (saveVersion >= 6)
+            {
+                if (!(in >> stats.euthanized >> stats.neglect >> stats.accidents >> stats.killedByUser >> stats.killedByCat))
+                {
+                    in.clear();
+                }
             }
-            std::istringstream rngIn(rngStr);
-            rngIn >> rng;
+            size_t acnt = 0;
+            if (!(in >> acnt))
+                return;
+            achievements.clear();
+            for (size_t i = 0; i < acnt; ++i)
+            {
+                std::string id;
+                int done;
+                if (!readLengthPrefixedString(in, id))
+                    return;
+                if (!(in >> done))
+                    return;
+                achievements[id] = (done != 0);
+            }
         }
-        else if (header == "CATEMPIRE_SAVE_V3")
-        {
-            saveVersion = 3;
-            std::random_device rd;
-            rng.seed(rd() ^ static_cast<unsigned>(std::chrono::high_resolution_clock::now().time_since_epoch().count()));
-            std::cout << "  [i] Save V3 terdeteksi, migrasi otomatis ke V4.\n";
-        }
-        else
-        {
-            std::cout << "  [!] Format save tidak dikenali.\n";
-            return;
-        }
-
-        int loadedWeeks = 0, loadedMoney = 0, loadedFood = 0, loadedWater = 0, loadedPrey = 0;
-        int loadedNextId = 1, loadedAutoCnt = 1, loadedShowAll = 1, loadedCheat = 0;
-        if (!(in >> loadedWeeks >> loadedMoney >> loadedFood >> loadedWater >> loadedPrey >> loadedNextId >> loadedAutoCnt >> loadedShowAll))
-        {
-            std::cout << "  [!] Data utama di file rusak.\n";
-            return;
-        }
-        if (!(in >> loadedCheat))
-        {
-            in.clear();
-            std::string dummy;
-            std::getline(in, dummy);
-            loadedCheat = 0;
-        }
-
-        Equipment loadedEq;
-        int hasFormulaInt = 0;
-        if (!(in >> loadedEq.litterBoxes >> loadedEq.litterCleanliness >> loadedEq.scratchingPosts >> loadedEq.nestingBoxes >> loadedEq.toys >> loadedEq.groomingKits >> hasFormulaInt >> loadedEq.medicineStock))
-        {
-            std::cout << "  [!] Data peralatan rusak.\n";
-            return;
-        }
-        loadedEq.hasKittenFormula = (hasFormulaInt != 0);
-
         size_t catCount = 0;
         if (!(in >> catCount))
-        {
-            std::cout << "  [!] Jumlah kucing rusak.\n";
             return;
-        }
-        std::vector<Cat> loadedCats;
-        loadedCats.reserve(catCount);
+        std::vector<Cat> newCats;
         for (size_t i = 0; i < catCount; ++i)
         {
             Cat c;
             if (!Cat::loadFromStream(in, c, saveVersion))
             {
-                std::cout << "  [!] Gagal membaca kucing ke-" << (i + 1) << ".\n";
+                std::cout << "  [!] Gagal baca kucing\n";
                 return;
             }
-            loadedCats.push_back(std::move(c));
+            newCats.push_back(std::move(c));
         }
-
-        size_t fallenCount = 0;
-        std::vector<FallenCatRecord> loadedFallen;
-        if (in >> fallenCount)
+        size_t fcount = 0;
+        std::vector<FallenCatRecord> newFallen;
+        if (in >> fcount)
         {
-            loadedFallen.reserve(fallenCount);
-            for (size_t i = 0; i < fallenCount; ++i)
+            for (size_t i = 0; i < fcount; ++i)
             {
-                std::string fTag;
-                if (!(in >> fTag) || fTag != "FALLEN_BEGIN")
-                {
-                    std::cout << "  [!] Data arsip rusak.\n";
-                    return;
-                }
+                std::string t;
+                if (!(in >> t) || t != "FALLEN_BEGIN")
+                    break;
                 FallenCatRecord f;
-                int sx = 0, orig = 0, col = 0, neut = 0, vac = 0;
-                if (!(in >> f.originalId >> sx >> orig >> col >> f.ageWeeks >> neut >> vac))
+                int sx, og, cl, nt, vc, br = 0;
+                if (!(in >> f.originalId >> sx >> og >> cl >> f.ageWeeks >> nt >> vc))
+                    break;
+                if (saveVersion >= 5)
                 {
-                    std::cout << "  [!] Gagal baca atribut arsip.\n";
-                    return;
+                    if (!(in >> br))
+                        break;
                 }
                 f.sex = static_cast<Sex>(sx);
-                f.origin = static_cast<Origin>(orig);
-                f.color = static_cast<CoatColor>(col);
-                f.neutered = (neut != 0);
-                f.vaccinated = (vac != 0);
-                if (!readLengthPrefixedString(in, f.name) ||
-                    !readLengthPrefixedString(in, f.motherName) ||
-                    !readLengthPrefixedString(in, f.fatherName) ||
-                    !readLengthPrefixedString(in, f.causeOfDeath) ||
-                    !readLengthPrefixedString(in, f.diedOnDate))
-                {
-                    std::cout << "  [!] Gagal baca teks arsip.\n";
-                    return;
-                }
-                int x1Code = 111, x2Code = 111, xxy = 0, ag = 1, dil = 0, ws = 0, sm = 0, pCol = 5, useP = 0, dw = 0;
-                bool okG = false;
-                if (saveVersion >= 4)
-                {
-                    okG = static_cast<bool>(in >> x1Code >> x2Code >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP >> dw);
-                }
-                else
-                {
-                    okG = static_cast<bool>(in >> x1Code >> x2Code >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP);
-                }
-                if (!okG)
-                {
-                    std::cout << "  [!] Gagal baca genotipe arsip.\n";
-                    return;
-                }
-                f.genotype.x1 = static_cast<char>(x1Code);
-                f.genotype.x2 = static_cast<char>(x2Code);
-                f.genotype.hasXXY = (xxy != 0);
-                f.genotype.agouti = (ag != 0);
-                f.genotype.diluted = (dil != 0);
-                f.genotype.whiteSpotting = (ws != 0);
-                f.genotype.smoke = (sm != 0);
+                f.origin = static_cast<Origin>(og);
+                f.color = static_cast<CoatColor>(cl);
+                f.neutered = nt;
+                f.vaccinated = vc;
+                f.breed = static_cast<Breed>(br);
+                readLengthPrefixedString(in, f.name);
+                readLengthPrefixedString(in, f.motherName);
+                readLengthPrefixedString(in, f.fatherName);
+                readLengthPrefixedString(in, f.causeOfDeath);
+                readLengthPrefixedString(in, f.diedOnDate);
+                int x1c, x2c, xxy, ag, dil, ws, sm, pCol, useP, dw;
+                in >> x1c >> x2c >> xxy >> ag >> dil >> ws >> sm >> pCol >> useP >> dw;
+                f.genotype.x1 = (char)x1c;
+                f.genotype.x2 = (char)x2c;
+                f.genotype.hasXXY = xxy;
+                f.genotype.agouti = ag;
+                f.genotype.diluted = dil;
+                f.genotype.whiteSpotting = ws;
+                f.genotype.smoke = sm;
                 f.genotype.presetColor = static_cast<CoatColor>(pCol);
-                f.genotype.usePreset = (useP != 0);
-                f.genotype.dominantWhite = (dw != 0);
-                if (saveVersion < 4 && f.genotype.usePreset && f.genotype.presetColor == CoatColor::White)
-                {
-                    f.genotype.dominantWhite = true;
-                }
-                int t1 = 0, t2 = 1;
-                if (!(in >> t1 >> t2))
-                {
-                    std::cout << "  [!] Gagal baca temperamen arsip.\n";
-                    return;
-                }
+                f.genotype.usePreset = useP;
+                f.genotype.dominantWhite = dw;
+                int t1, t2;
+                in >> t1 >> t2;
                 f.temperament.primary = static_cast<Temperament>(t1);
                 f.temperament.secondary = static_cast<Temperament>(t2);
-                std::string endTag;
-                if (!(in >> endTag) || endTag != "FALLEN_END")
-                {
-                    std::cout << "  [!] Penutup arsip tidak valid.\n";
-                    return;
-                }
-                loadedFallen.push_back(std::move(f));
+                std::string end;
+                in >> end;
+                newFallen.push_back(f);
             }
         }
-
-        totalWeeksElapsed = loadedWeeks;
-        money = loadedMoney;
-        foodStock = loadedFood;
-        waterStock = loadedWater;
-        preyPool = loadedPrey;
-        nextCatId = loadedNextId;
-        autoNameCounter = loadedAutoCnt;
-        showAllCats = (loadedShowAll != 0);
-        cheatUnlimitedCoins = (loadedCheat != 0);
-        eq = loadedEq;
-        cats = std::move(loadedCats);
-        fallenCats = std::move(loadedFallen);
-
-        std::cout << "  -> Progres dimuat dari \"" << filename << "\" ("
-                  << cats.size() << " kucing, " << formatCalendarDate(totalWeeksElapsed) << ").\n";
+        cats = std::move(newCats);
+        fallenCats = std::move(newFallen);
+        std::cout << "  -> Loaded: " << cats.size() << " cats\n";
     }
 
     void printStatsBar() const
     {
-        int mCnt = 0, fCnt = 0, ownCnt = 0, wildCnt = 0, eterCnt = 0;
+        int mCnt = 0, fCnt = 0, ownCnt = 0, wildCnt = 0, eterCnt = 0, sickCnt = 0;
         for (const auto &c : cats)
         {
             if (c.sex == Sex::Male)
@@ -3250,17 +3984,20 @@ private:
                 wildCnt++;
             if (c.eternal)
                 eterCnt++;
+            if (c.hasDisease())
+                sickCnt++;
         }
+        Season season = seasonFromWeek(totalWeeksElapsed);
         std::cout << "==========================================\n"
-                  << "CAT EMPIRE v3.3" << (cheatUnlimitedCoins ? " [CHEAT]" : "")
-                  << " | " << formatCalendarDate(totalWeeksElapsed) << "\n"
-                  << "Koin: " << (cheatUnlimitedCoins ? "∞ (Unlimited)" : std::to_string(money))
-                  << " | Makan: " << foodStock << " | Air: " << waterStock << "\n"
-                  << "Obat: " << eq.medicineStock << " | Mangsa: " << preyPool
-                  << " | Wafat: " << fallenCats.size()
-                  << " | Eternal: " << eterCnt << "\n"
-                  << "Populasi: " << cats.size() << " (" << mCnt << " Jantan, " << fCnt << " Betina | "
-                  << ownCnt << " Milikmu, " << wildCnt << " Liar)\n"
+                  << "CAT EMPIRE v4.0" << (cheatUnlimitedCoins ? " [CHEAT]" : "") << " | " << formatCalendarDate(totalWeeksElapsed) << "\n"
+                  << seasonIcon(season) << " " << seasonToStr(season) << " · " << weatherToStr(weather) << "\n"
+                  << "Coins: " << (cheatUnlimitedCoins ? "∞" : std::to_string(money))
+                  << " | Food: " << foodStock << " | Water: " << waterStock << "\n"
+                  << "Med: " << eq.medicineStock << " | Prey: " << preyPool
+                  << " | Fallen: " << fallenCats.size() << " | Eternal: " << eterCnt << "\n"
+                  << "Pop: " << cats.size() << " (" << mCnt << "M, " << fCnt << "F | " << ownCnt << "Owned, " << wildCnt << "Wild | " << sickCnt << "Sick)\n"
+                  << "Achv: " << achievements.size() << "/28" << " | Lang: " << (useEnglish ? "EN" : "ID")
+                  << " | Theme: " << (lightTheme ? "Light" : "Dark") << "\n"
                   << "==========================================\n";
     }
 
@@ -3268,397 +4005,15 @@ private:
     {
         if (cats.empty())
         {
-            std::cout << "  (Belum ada kucing di empire)\n";
+            std::cout << "  (no cats)\n";
             return;
         }
-        int limit = showAllCats ? static_cast<int>(cats.size()) : std::min<int>(6, static_cast<int>(cats.size()));
+        int limit = showAllCats ? (int)cats.size() : std::min<int>(6, (int)cats.size());
         for (int i = 0; i < limit; ++i)
             cats[i].printCompactLine();
-        if (!showAllCats && static_cast<int>(cats.size()) > limit)
+        if (!showAllCats && (int)cats.size() > limit)
         {
-            std::cout << "  ... +" << (static_cast<int>(cats.size()) - limit)
-                      << " kucing lagi (pilih 13 untuk toggle semua/ringkas)\n";
-        }
-    }
-
-    void showHintsAndGuide() const
-    {
-        std::cout << "\n--- PETUNJUK & PENGINGAT REALISTIS ---\n";
-        bool foundAlert = false;
-        if (eq.litterCleanliness < 40)
-        {
-            std::cout << "  [!] Litter Box kotor (" << eq.litterCleanliness << "%). Bersihkan di menu 9.\n";
-            foundAlert = true;
-        }
-        for (const auto &c : cats)
-        {
-            if (c.health < 45 || c.hunger < 45 || c.thirst < 45 || c.cleanliness < 45 || c.inHeat || c.pregnant)
-            {
-                std::cout << "  - [" << c.id << "] " << c.name << ": ";
-                if (c.health < 45)
-                    std::cout << "Sehat " << c.health << "% (Check-up!). ";
-                if (c.hunger < 45)
-                    std::cout << "Lapar " << c.hunger << "%. ";
-                if (c.thirst < 45)
-                    std::cout << "Haus " << c.thirst << "%. ";
-                if (c.cleanliness < 45)
-                    std::cout << "Bersih " << c.cleanliness << "%. ";
-                if (c.inHeat)
-                    std::cout << "[Birahi]. ";
-                if (c.pregnant)
-                    std::cout << "[Hamil " << c.gestationWeeks << "/9mgg]. ";
-                std::cout << "\n";
-                foundAlert = true;
-            }
-        }
-        if (!foundAlert)
-            std::cout << "  [OK] Kondisi semua kucing terpantau stabil.\n";
-
-        std::cout << "\nPanduan Singkat Update 3.3:\n"
-                  << "  * Menu 22 (Export Save): ekspor base64 untuk backup\n"
-                  << "  * Menu 23 (Import Save): impor base64 (menimpa save saat ini)\n"
-                  << "  * Semua fitur v2.9 tetap ada: vaksin, steril, jual, eternal, dll\n";
-    }
-
-    void rescueWildCatsScenario()
-    {
-        std::cout << "\n--- Rescue Kucing Liar & Anak Kucing (45 koin" << (cheatUnlimitedCoins ? ", CHEAT: gratis" : "") << ") ---\n"
-                  << "1. Kucing Liar / Stray Dewasa\n2. Anak Kucing Tanpa Induk (Yatim)\n"
-                  << "3. Induk Betina + Anak-anak Kucing\n4. Keluarga: Ibu + Ayah + Anak\n0. Batal\n";
-        int mode = promptInt("Pilih: ");
-        if (mode < 1 || mode > 4)
-            return;
-        if (!cheatUnlimitedCoins && money < 45)
-        {
-            std::cout << "  [!] Uang tidak cukup (butuh 45 koin).\n";
-            return;
-        }
-        if (!cheatUnlimitedCoins)
-            money -= 45;
-
-        std::uniform_int_distribution<int> sexDist(0, 1);
-        std::uniform_int_distribution<int> colDist(0, 15);
-        std::uniform_int_distribution<int> litDist(2, 3);
-
-        if (mode == 1)
-        {
-            Sex sx = (sexDist(rng) == 0) ? Sex::Male : Sex::Female;
-            CoatColor cc = static_cast<CoatColor>(colDist(rng));
-            std::string defName = "Wild-" + std::to_string(autoNameCounter++);
-            std::cout << "  Ditemukan: " << sexToStr(sx) << ", warna " << colorToStr(cc) << ".\n";
-            std::string nm = promptName("  Nama (Enter = \"" + defName + "\"): ", defName);
-            cats.emplace_back(nextCatId++, nm, sx, Origin::Feral, cc, 48, autoNameCounter, rng);
-            std::cout << "  -> \"" << nm << "\" bergabung.\n";
-            printDialogue("Kamu", "Tenang ya " + nm + ", di sini kamu aman.");
-            printDialogue(nm, "Grr-mrr... perlahan aku mulai percaya.");
-            offerAdoption(cats.back(), "liar");
-        }
-        else if (mode == 2)
-        {
-            int count = litDist(rng);
-            std::cout << "  Ditemukan " << count << " anak kucing yatim (2 mgg).\n";
-            std::vector<Cat *> rescued;
-            for (int i = 0; i < count; ++i)
-            {
-                Sex sx = (sexDist(rng) == 0) ? Sex::Male : Sex::Female;
-                CoatColor cc = static_cast<CoatColor>(colDist(rng));
-                std::string defName = "Kit-" + std::to_string(autoNameCounter++);
-                std::string nm = promptName("  Nama anak #" + std::to_string(i + 1) +
-                                                " (" + sexToStr(sx) + ", " + colorToStr(cc) + "): ",
-                                            defName);
-                cats.emplace_back(nextCatId++, nm, sx, Origin::Stray, cc, 2, i + 1, rng);
-                rescued.push_back(&cats.back());
-                printDialogue(nm, "Mew-mew~ terima kasih sudah menyelamatkanku!");
-            }
-            printDialogue("Kamu", "Kita rawat anak-anak kucing ini bersama ya.");
-            std::cout << "\n  Adopsi SEMUA " << rescued.size()
-                      << " anak kucing ini jadi Milikmu? (1 = Ya, 2 = Biarkan liar, 3 = Pilih satu-satu)\n";
-            int opt = promptInt("  Pilih (1/2/3): ");
-            if (opt == 1)
-            {
-                for (Cat *k : rescued)
-                {
-                    k->origin = Origin::Domestic;
-                    k->stress = std::max(0, k->stress - 10);
-                }
-                std::cout << "  -> [ADOPTI] Semua " << rescued.size()
-                          << " anak kucing resmi jadi Milikmu!\n";
-            }
-            else if (opt == 2)
-            {
-                std::cout << "  -> Semua anak kucing dibiarkan tetap liar (Stray).\n";
-            }
-            else
-            {
-                for (Cat *k : rescued)
-                    offerAdoption(*k, "yatim");
-            }
-        }
-        else if (mode == 3)
-        {
-            CoatColor momCol = static_cast<CoatColor>(colDist(rng));
-            std::string momName = promptName("  Nama induk betina: ", "Bella-" + std::to_string(autoNameCounter++));
-            Cat mom(nextCatId++, momName, Sex::Female, Origin::Stray, momCol, 42, 1, rng);
-            mom.nursing = true;
-            mom.nursingWeeksLeft = 5;
-            CoatGenotype momGeno = mom.genotype;
-            TemperamentProfile momTemp = mom.temperament;
-            cats.push_back(mom);
-            int count = litDist(rng);
-            CoatGenotype unknownSire;
-            TemperamentProfile unknownSireTemp;
-            for (int i = 0; i < count; ++i)
-            {
-                Sex sx = (sexDist(rng) == 0) ? Sex::Male : Sex::Female;
-                CoatGenotype cg = inheritCoatGenotype(sx, unknownSire, momGeno, rng);
-                TemperamentProfile ct = inheritTemperament(unknownSireTemp, momTemp, false, rng);
-                std::string kName = promptName("  Nama anak #" + std::to_string(i + 1) +
-                                                   " (" + sexToStr(sx) + ", " + colorToStr(phenotypeFromGenotype(sx, cg)) + "): ",
-                                               "Kit-" + std::to_string(autoNameCounter++));
-                cats.emplace_back(nextCatId++, kName, sx, Origin::Stray, cg, ct, 2, momName, "Unknown");
-            }
-            std::cout << "\n  Adopsi seluruh keluarga (induk + " << count
-                      << " anak) jadi Milikmu? (1 = Ya, 2 = Biarkan liar, 3 = Pilih satu-satu)\n";
-            int opt = promptInt("  Pilih (1/2/3): ");
-            size_t familyStart = cats.size() - count - 1;
-            if (opt == 1)
-            {
-                int adopted = 0;
-                for (size_t i = familyStart; i < cats.size(); ++i)
-                {
-                    if (!cats[i].isOwned())
-                    {
-                        cats[i].origin = Origin::Domestic;
-                        cats[i].stress = std::max(0, cats[i].stress - 10);
-                        adopted++;
-                    }
-                }
-                std::cout << "  -> [ADOPTI] " << adopted << " kucing keluarga resmi jadi Milikmu!\n";
-            }
-            else if (opt == 2)
-            {
-                std::cout << "  -> Keluarga dibiarkan tetap liar.\n";
-            }
-            else
-            {
-                for (size_t i = familyStart; i < cats.size(); ++i)
-                    offerAdoption(cats[i], "keluarga liar");
-            }
-        }
-        else if (mode == 4)
-        {
-            CoatColor momCol = static_cast<CoatColor>(colDist(rng));
-            CoatColor dadCol = static_cast<CoatColor>(colDist(rng));
-            std::string momName = promptName("  Nama Ibu: ", "Luna-" + std::to_string(autoNameCounter++));
-            std::string dadName = promptName("  Nama Ayah: ", "Max-" + std::to_string(autoNameCounter++));
-            Cat mom(nextCatId++, momName, Sex::Female, Origin::Stray, momCol, 45, 2, rng);
-            mom.nursing = true;
-            mom.nursingWeeksLeft = 5;
-            Cat dad(nextCatId++, dadName, Sex::Male, Origin::Feral, dadCol, 52, 3, rng);
-            CoatGenotype momGeno = mom.genotype, dadGeno = dad.genotype;
-            TemperamentProfile momTemp = mom.temperament, dadTemp = dad.temperament;
-            cats.push_back(mom);
-            cats.push_back(dad);
-            int count = litDist(rng);
-            for (int i = 0; i < count; ++i)
-            {
-                Sex sx = (sexDist(rng) == 0) ? Sex::Male : Sex::Female;
-                CoatGenotype cg = inheritCoatGenotype(sx, dadGeno, momGeno, rng);
-                TemperamentProfile ct = inheritTemperament(dadTemp, momTemp, false, rng);
-                std::string kName = promptName("  Nama anak #" + std::to_string(i + 1) +
-                                                   " (" + sexToStr(sx) + ", " + colorToStr(phenotypeFromGenotype(sx, cg)) + "): ",
-                                               "Kit-" + std::to_string(autoNameCounter++));
-                cats.emplace_back(nextCatId++, kName, sx, Origin::Stray, cg, ct, 2, momName, dadName);
-            }
-            size_t familySize = static_cast<size_t>(count) + 2;
-            size_t familyStart = cats.size() - familySize;
-            std::cout << "\n  Adopsi seluruh keluarga (" << familySize
-                      << " kucing) jadi Milikmu? (1 = Ya, 2 = Biarkan liar, 3 = Pilih satu-satu)\n";
-            int opt = promptInt("  Pilih (1/2/3): ");
-            if (opt == 1)
-            {
-                int adopted = 0;
-                for (size_t i = familyStart; i < cats.size(); ++i)
-                {
-                    if (!cats[i].isOwned())
-                    {
-                        cats[i].origin = Origin::Domestic;
-                        cats[i].stress = std::max(0, cats[i].stress - 10);
-                        adopted++;
-                    }
-                }
-                std::cout << "  -> [ADOPTI] " << adopted << " kucing keluarga resmi jadi Milikmu!\n";
-            }
-            else if (opt == 2)
-            {
-                std::cout << "  -> Keluarga dibiarkan tetap liar.\n";
-            }
-            else
-            {
-                for (size_t i = familyStart; i < cats.size(); ++i)
-                    offerAdoption(cats[i], "keluarga liar");
-            }
-        }
-    }
-
-    void renameExistingCat()
-    {
-        int id = promptInt("ID kucing yang ingin diganti namanya: ");
-        Cat *c = findCatById(id);
-        if (!requireOwned(c, "mengganti nama"))
-            return;
-        std::string oldName = c->name;
-        std::string newName = promptName("Nama baru untuk " + oldName + " (Enter = batal): ", oldName);
-        c->rename(newName);
-        std::cout << "  -> Nama saat ini: \"" << c->name << "\".\n";
-        printDialogue("Kamu", "Mulai sekarang namamu " + c->name + " ya!");
-        printDialogue(c->name, "Mrr-meow~ aku suka nama baruku!");
-    }
-
-    void adoptOrSellCat()
-    {
-        int id = promptInt("ID kucing yang ingin dijual/diadopsikan: ");
-        for (size_t i = 0; i < cats.size(); ++i)
-        {
-            if (cats[i].id == id)
-            {
-                if (!cats[i].isOwned())
-                {
-                    std::cout << "  [!] Hanya kucing Milikmu yang bisa diadopsi/dijual.\n";
-                    return;
-                }
-                if (cats[i].isNeonatal() || cats[i].nursing)
-                {
-                    std::cout << "  [!] Tidak bisa melepas kucing neonatal atau induk menyusui.\n";
-                    return;
-                }
-                int val = cats[i].adoptionValue();
-                if (val == 0)
-                {
-                    std::cout << "  [!] Kesehatan belum layak adopsi (min 45%).\n";
-                    return;
-                }
-                std::string catName = cats[i].name;
-                std::cout << "  -> " << catName << " diadopsi/terjual: +" << val << " koin.\n";
-                printDialogue("Kamu", "Semoga bahagia di rumah barumu ya, " + catName + "!");
-                printDialogue(catName, "Mrr-purr... terima kasih sudah merawatku!");
-                money += val;
-                cats.erase(cats.begin() + static_cast<long>(i));
-                return;
-            }
-        }
-        std::cout << "  [!] ID tidak ditemukan.\n";
-    }
-
-    void buyEquipmentAndClean()
-    {
-        std::cout << "\n--- Toko & Peralatan" << (cheatUnlimitedCoins ? " [CHEAT: GRATIS]" : "") << " ---\n"
-                  << "1. Makanan (+5 porsi/unit - 30 koin) [Stok: " << foodStock << "]\n"
-                  << "2. Air Minum (+5 porsi/unit - 15 koin) [Stok: " << waterStock << "]\n"
-                  << "3. Obat Medis (1 obat/unit - 20 koin) [Stok: " << eq.medicineStock << "]\n"
-                  << "4. Bersihkan Litter Box (20 koin) [Bersih: " << eq.litterCleanliness << "%]\n"
-                  << "5. Litter Box (+1 - 70 koin) [Punya: " << eq.litterBoxes << "]\n"
-                  << "6. Scratching Post (+1 - 90 koin) [Punya: " << eq.scratchingPosts << "]\n"
-                  << "7. Nesting Box (+1 - 85 koin) [Punya: " << eq.nestingBoxes << "]\n"
-                  << "8. Mainan (+1 - 65 koin) [Punya: " << eq.toys << "]\n"
-                  << "9. Kitten Formula (+1 paket - 75 koin) [Status: " << (eq.hasKittenFormula ? "Ada" : "Belum") << "]\n"
-                  << "0. Kembali\n";
-        int opt = promptInt("Pilih: ");
-        switch (opt)
-        {
-        case 1:
-        {
-            int qty = promptQuantity("paket Makanan (+5)", 30, 100);
-            if (qty > 0)
-            {
-                foodStock += qty * 5;
-                std::cout << "  -> +" << (qty * 5) << " makanan ditambahkan (Total: " << foodStock << ").\n";
-            }
-            break;
-        }
-        case 2:
-        {
-            int qty = promptQuantity("paket Air Minum (+5)", 15, 100);
-            if (qty > 0)
-            {
-                waterStock += qty * 5;
-                std::cout << "  -> +" << (qty * 5) << " air minum ditambahkan (Total: " << waterStock << ").\n";
-            }
-            break;
-        }
-        case 3:
-        {
-            int qty = promptQuantity("Obat Medis", 20, 100);
-            if (qty > 0)
-            {
-                eq.medicineStock += qty;
-                std::cout << "  -> +" << qty << " obat medis ditambahkan (Total: " << eq.medicineStock << ").\n";
-            }
-            break;
-        }
-        case 4:
-        {
-            int qty = promptQuantity("kali Bersihkan Litter Box", 20, 1);
-            if (qty > 0)
-            {
-                eq.litterCleanliness = 100;
-                std::cout << "  -> Litter Box dibersihkan hingga 100%.\n";
-            }
-            break;
-        }
-        case 5:
-        {
-            int qty = promptQuantity("Litter Box", 70, 50);
-            if (qty > 0)
-            {
-                eq.litterBoxes += qty;
-                std::cout << "  -> +" << qty << " Litter Box ditambahkan (Total: " << eq.litterBoxes << ").\n";
-            }
-            break;
-        }
-        case 6:
-        {
-            int qty = promptQuantity("Scratching Post", 90, 50);
-            if (qty > 0)
-            {
-                eq.scratchingPosts += qty;
-                std::cout << "  -> +" << qty << " Scratching Post ditambahkan (Total: " << eq.scratchingPosts << ").\n";
-            }
-            break;
-        }
-        case 7:
-        {
-            int qty = promptQuantity("Nesting Box", 85, 50);
-            if (qty > 0)
-            {
-                eq.nestingBoxes += qty;
-                std::cout << "  -> +" << qty << " Nesting Box ditambahkan (Total: " << eq.nestingBoxes << ").\n";
-            }
-            break;
-        }
-        case 8:
-        {
-            int qty = promptQuantity("Mainan", 65, 50);
-            if (qty > 0)
-            {
-                eq.toys += qty;
-                std::cout << "  -> +" << qty << " Mainan ditambahkan (Total: " << eq.toys << ").\n";
-            }
-            break;
-        }
-        case 9:
-        {
-            int qty = promptQuantity("paket Kitten Formula", 75, 20);
-            if (qty > 0)
-            {
-                eq.hasKittenFormula = true;
-                foodStock += qty * 4;
-                std::cout << "  -> Kitten Formula aktif & +" << (qty * 4) << " porsi.\n";
-            }
-            break;
-        }
-        default:
-            break;
+            std::cout << "  ... +" << ((int)cats.size() - limit) << " more (Menu 13 toggle)\n";
         }
     }
 
@@ -3669,36 +4024,35 @@ public:
         unsigned seed = rd() ^ static_cast<unsigned>(
                                    std::chrono::high_resolution_clock::now().time_since_epoch().count());
         rng.seed(seed);
-
         struct InitCat
         {
             std::string name;
             Sex sex;
             Origin origin;
             CoatColor color;
+            Breed breed;
         };
         const std::vector<InitCat> initial16 = {
-            {"Leo", Sex::Male, Origin::Domestic, CoatColor::Orange},
-            {"Chloe", Sex::Female, Origin::Domestic, CoatColor::Calico},
-            {"Shadow", Sex::Male, Origin::Stray, CoatColor::Black},
-            {"Snow", Sex::Female, Origin::Stray, CoatColor::White},
-            {"Amber", Sex::Female, Origin::Feral, CoatColor::Tortoiseshell},
-            {"Milo", Sex::Male, Origin::Stray, CoatColor::Tabby},
-            {"Mist", Sex::Female, Origin::Stray, CoatColor::Gray},
-            {"Charlie", Sex::Male, Origin::Feral, CoatColor::Bicolor},
-            {"Cream", Sex::Female, Origin::Stray, CoatColor::Cream},
-            {"Ash", Sex::Male, Origin::Stray, CoatColor::Smoke},
-            {"Oliver", Sex::Male, Origin::Feral, CoatColor::Tuxedo},
-            {"Lily", Sex::Female, Origin::Stray, CoatColor::Lilac},
-            {"Ginger", Sex::Male, Origin::Stray, CoatColor::Cinnamon},
-            {"Ruby", Sex::Female, Origin::Feral, CoatColor::Russet},
-            {"Silver", Sex::Male, Origin::Stray, CoatColor::SilverTabby},
-            {"Hazel", Sex::Female, Origin::Stray, CoatColor::Amber}};
+            {"Leo", Sex::Male, Origin::Domestic, CoatColor::Orange, Breed::British},
+            {"Chloe", Sex::Female, Origin::Domestic, CoatColor::Calico, Breed::Persian},
+            {"Shadow", Sex::Male, Origin::Stray, CoatColor::Black, Breed::Mixed},
+            {"Snow", Sex::Female, Origin::Stray, CoatColor::White, Breed::Persian},
+            {"Amber", Sex::Female, Origin::Feral, CoatColor::Tortoiseshell, Breed::Mixed},
+            {"Milo", Sex::Male, Origin::Stray, CoatColor::Tabby, Breed::MaineCoon},
+            {"Mist", Sex::Female, Origin::Stray, CoatColor::Gray, Breed::British},
+            {"Charlie", Sex::Male, Origin::Feral, CoatColor::Bicolor, Breed::Mixed},
+            {"Cream", Sex::Female, Origin::Stray, CoatColor::Cream, Breed::Ragdoll},
+            {"Ash", Sex::Male, Origin::Stray, CoatColor::Smoke, Breed::Mixed},
+            {"Oliver", Sex::Male, Origin::Feral, CoatColor::Tuxedo, Breed::Mixed},
+            {"Lily", Sex::Female, Origin::Stray, CoatColor::Lilac, Breed::Siamese},
+            {"Ginger", Sex::Male, Origin::Stray, CoatColor::Cinnamon, Breed::Mixed},
+            {"Ruby", Sex::Female, Origin::Feral, CoatColor::Russet, Breed::Bengal},
+            {"Silver", Sex::Male, Origin::Stray, CoatColor::SilverTabby, Breed::Bengal},
+            {"Hazel", Sex::Female, Origin::Stray, CoatColor::Amber, Breed::Mixed}};
         for (size_t i = 0; i < initial16.size(); ++i)
         {
-            const auto &item = initial16[i];
-            cats.emplace_back(nextCatId++, item.name, item.sex, item.origin,
-                              item.color, 52, static_cast<int>(i), rng);
+            const auto &it = initial16[i];
+            cats.emplace_back(nextCatId++, it.name, it.sex, it.origin, it.color, 52, (int)i, rng, it.breed);
         }
     }
 
@@ -3709,25 +4063,27 @@ public:
         {
             printStatsBar();
             printCats();
+            std::cout << "\n--- MENU UTAMA v4.0 ---\n"
+                      << "1. Feed 2. Bath 3. Toilet 4. Play 5. Vet\n"
+                      << "6. Breed 7. Hunt/Rescue 8. Sell/Adopt 9. Shop 10. Rename\n"
+                      << "11. Hints 12. Time 13. Display Mode 14. Save 15. Load\n"
+                      << "16. Revive 17. Duel 18. Cheat 19. Adopt Wild 20. Boost Heat\n"
+                      << "21. Eternal 22. Export 23. Import\n"
+                      << "24. Ancestry 25. Cat Stats 26. Diary 27. Achievements 28. Global Stats\n"
+                      << "29. Breeds 30. Social\n"
+                      << "31. Lang Toggle 32. Theme Toggle\n"
+                      << "=== v4.0 ROLEPLAY ===\n"
+                      << "33. Roleplay Interact 34. Roleplay Duel 35. Roleplay Induk\n"
+                      << "36. Roleplay Ayah 37. Roleplay Kitten 38. Kill Menu\n"
+                      << "0. Quit\n";
 
-            std::cout << "\nMenu Utama:\n"
-                      << "1. Makan & Minum   2. Mandi          3. Buang Air      4. Main & Buang Air\n"
-                      << "5. Dokter & Toilet 6. Kawinkan (RP)  7. Berburu/Rescue 8. Jual/Adopsi\n"
-                      << "9. Toko (Jumlah)  10. Ganti Nama    11. Petunjuk       12. Maju Waktu\n"
-                      << "13. Mode (" << (showAllCats ? "Semua" : "Ringkas") << ")  14. Simpan        15. Muat Save      16. Hidupkan Kucing\n"
-                      << "17. Berkelahi     18. Cheat Menu" << (cheatUnlimitedCoins ? " [ON]" : "")
-                      << "  19. Adopsi Liar  20. Boost Birahi\n"
-                      << "21. Eternal Cat   22. Export Save   23. Import Save\n"
-                      << "0. Keluar\n";
-
-            int choice = promptInt("Pilih: ");
+            int choice = promptInt(tr("Pilih: ", "Choose: "));
             if (choice == -1 || choice == 0)
             {
                 clearScreen();
-                std::cout << "Sampai jumpa di Cat Empire v3.3!\n";
+                std::cout << tr("Sampai jumpa!", "Goodbye!") << "\n";
                 break;
             }
-
             bool shouldPause = true;
             switch (choice)
             {
@@ -3741,7 +4097,7 @@ public:
                 toiletMenu();
                 break;
             case 4:
-                playAndToiletMenu();
+                playMenu();
                 break;
             case 5:
                 vetMenu();
@@ -3751,19 +4107,12 @@ public:
                 break;
             case 7:
             {
-                std::cout << "1. Berburu mangsa\n2. Rescue liar / anak kucing\n";
-                int sub = promptInt("Pilih: ");
+                std::cout << "1. Hunt 2. Rescue\n";
+                int sub = promptInt("");
                 if (sub == 1)
-                {
-                    int id = promptInt("ID kucing: ");
-                    Cat *c = findCatById(id);
-                    if (requireOwned(c, "diajak berburu"))
-                        c->huntPrey(rng, foodStock, waterStock, money, preyPool);
-                }
+                    huntMenu();
                 else if (sub == 2)
-                {
-                    rescueWildCatsScenario();
-                }
+                    rescueMenu();
                 break;
             }
             case 8:
@@ -3793,8 +4142,57 @@ public:
                 loadGameFromFile();
                 break;
             case 16:
-                reviveFallenCatMenu();
+            {
+                if (fallenCats.empty())
+                {
+                    std::cout << "  [i] None\n";
+                    break;
+                }
+                for (size_t i = 0; i < fallenCats.size(); ++i)
+                {
+                    const auto &f = fallenCats[i];
+                    std::cout << "  " << (i + 1) << ". [" << f.originalId << "] " << f.name << " (" << f.causeOfDeath << ")\n";
+                }
+                int idx = promptInt("0=batal: ");
+                if (idx <= 0 || idx > (int)fallenCats.size())
+                    break;
+                if (!cheatUnlimitedCoins && money < 150)
+                {
+                    std::cout << "  [!] Need 150\n";
+                    break;
+                }
+                if (!cheatUnlimitedCoins)
+                    money -= 150;
+                FallenCatRecord rec = fallenCats[idx - 1];
+                fallenCats.erase(fallenCats.begin() + (idx - 1));
+                int revivedId = rec.originalId;
+                bool conflict = false;
+                for (auto &c : cats)
+                    if (c.id == revivedId)
+                    {
+                        conflict = true;
+                        break;
+                    }
+                if (conflict)
+                    revivedId = nextCatId++;
+                else if (revivedId >= nextCatId)
+                    nextCatId = revivedId + 1;
+                Cat revived(revivedId, rec.name, rec.sex, rec.origin,
+                            rec.genotype, rec.temperament, rec.ageWeeks,
+                            rec.motherName, rec.fatherName, rec.breed);
+                revived.neutered = rec.neutered;
+                revived.vaccinated = rec.vaccinated;
+                revived.health = 85;
+                revived.hunger = 80;
+                revived.thirst = 85;
+                revived.stress = 20;
+                revived.trauma = 0;
+                revived.bondWithOwner = 30;
+                cats.push_back(std::move(revived));
+                stats.revived++;
+                std::cout << "  -> [★] " << rec.name << " (" << revivedId << ")\n";
                 break;
+            }
             case 17:
                 fightMenu();
                 break;
@@ -3802,7 +4200,7 @@ public:
                 cheatMenu();
                 break;
             case 19:
-                adoptExistingWildCatMenu();
+                adoptExistingWildMenu();
                 break;
             case 20:
                 boostHeatMenu();
@@ -3811,16 +4209,73 @@ public:
                 eternalCatMenu();
                 break;
             case 22:
-                exportSaveToBase64();
+                exportSave();
                 break;
             case 23:
-                importSaveFromBase64();
+                importSave();
                 break;
-            default:
-                std::cout << "  [!] Pilihan tidak dikenal.\n";
+            case 24:
+                showAncestryMenu();
+                break;
+            case 25:
+                showCatStatsMenu();
+                break;
+            case 26:
+                showDiaryMenu();
+                break;
+            case 27:
+                showAchievementsMenu();
+                break;
+            case 28:
+                showGlobalStatsMenu();
+                break;
+            case 29:
+                showBreedsMenu();
+                break;
+            case 30:
+                socialInteractMenu();
+                break;
+            case 31:
+                useEnglish = !useEnglish;
+                shouldPause = false;
+                clearScreen();
+                break;
+            case 32:
+                lightTheme = !lightTheme;
+                shouldPause = false;
+                clearScreen();
+                break;
+            // v4.0
+            case 33:
+                roleplayMenu();
+                break;
+            case 34:
+            {
+                int idA = promptInt("ID A: ");
+                int idB = promptInt("ID B: ");
+                Cat *a = findCatById(idA);
+                Cat *b = findCatById(idB);
+                if (a && b && a != b)
+                    roleplayDuel(a, b);
                 break;
             }
-
+            case 35:
+                motherRoleplayMenu();
+                break;
+            case 36:
+                fatherRoleplayMenu();
+                break;
+            case 37:
+                kittenRoleplayMenu();
+                break;
+            case 38:
+                killCatMenu();
+                break;
+            default:
+                std::cout << "  [!] " << tr("Pilihan tidak dikenal", "Unknown") << "\n";
+                break;
+            }
+            checkAchievements();
             if (shouldPause)
                 pauseAndClear();
         }
